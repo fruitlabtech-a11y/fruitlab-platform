@@ -1,0 +1,22 @@
+# dependencies and build output
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# secrets: NEVER commit real settings
+.env
+.env.*
+!.env.example
+
+# hosting and tool folders
+.claude/settings.local.json
+.vercel/
+supabase/.temp/
+supabase/.branches/
+
+# system files
+.DS_Store
+Thumbs.db

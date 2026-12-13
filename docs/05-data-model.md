@@ -1,0 +1,96 @@
+# Data Model
+
+A starting design for PostgreSQL. It is a guide for the AI tool and the reviewer, not final SQL. Adjust names to your conventions, but keep the principles.
+
+## Principles
+
+- Every table has `id` (system-generated unique), `created_at` and `updated_at`.
+- Tables that belong to an outlet carry `outlet_id`.
+- Money is stored in **integer paise**. Never use decimals or floats for money.
+- History is **append-only**. Corrections are new rows that reverse earlier ones.
+- Customers have their **own ID**. The login identity links to the customer in one column (`auth_user_id`), so the login provider can change later.
+- Mobile numbers are stored in one normalised format (for example +91XXXXXXXXXX) with a unique constraint.
+- Imported records carry `source = 'imported'` and can never trigger deliveries or payment requests.
+
+## Core tables (Phases 1 and 2)
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `outlets` | name, location, contact, operating_hours, active | Puppalaguda, Kompally first |
+| `customers` | full_name, mobile (unique), whatsapp, email, address fields, outlet_id, auth_user_id (nullable), status, registered_at | One profile per mobile number |
+| `staff_users` | auth_user_id, role, outlet_id | Owner, outlet_staff first |
+| `products` | name, category, serving_size, available | Drink, Fruit Bowl, later others |
+| `plans` | product_id, duration_code (weekly, half_monthly, monthly), servings, delivery_days | Configurable |
+| `plan_prices` | plan_id, price_paise, valid_from, valid_to | Versioned; never overwrite |
+| `offers` | name, type, discount_paise or percent, applies_to_plan_ids, valid_from, valid_to, stacking_rule | Payday and new-member offers |
+| `subscriptions` | customer_id, plan_id, outlet_id, start_date, expected_end_date, total_servings, price_paid_paise, discount_paise, offer_id, status, terms_version, source | Price paid is stored at purchase |
+| `subscription_ledger` | subscription_id, entry_type, quantity, delivery_id (nullable), reason, actor, created_at | Source of truth for balance |
+| `subscription_pauses` | subscription_id, requested_at, start_date, resume_date, delivery_days_paused, reason, approval_status, approved_by | Pause history |
+| `deliveries` | subscription_id, customer_id, outlet_id, scheduled_date, product_id, quantity, status, delivered_at, failure_reason, notes | One row per scheduled delivery |
+| `delivery_status_history` | delivery_id, from_status, to_status, actor, created_at | Append-only |
+| `payments` | customer_id, subscription_id, gateway_order_id, gateway_payment_id, amount_paise, discount_paise, method, status, created_at | Status values below |
+| `payment_events` | gateway_event_id (unique), event_type, payload, processed_at | Webhook log; prevents double processing |
+| `refunds` | payment_id, amount_paise, reason, status, gateway_refund_id | Linked to payments |
+| `holidays` | outlet_id (nullable), date, reason | Closure days |
+| `notifications` | customer_id, channel, template, status, provider_message_id, sent_at | Communication history |
+| `consents` | customer_id, type, granted, version, created_at | Marketing and terms |
+| `audit_logs` | actor, action, entity, entity_id, before, after, created_at | No sensitive data in payloads |
+
+## Ledger and balance
+
+`subscription_ledger.entry_type` values:
+
+| Type | Quantity | Meaning |
+|---|---:|---|
+| `purchase` | +N | Servings bought (for example +24) |
+| `delivery_consumed` | −1 | A confirmed delivery |
+| `delivery_reversal` | +1 | Correction of a wrongly confirmed delivery |
+| `adjustment` | ±N | Owner-approved goodwill or fix; reason required |
+| `forfeit` | −N | Unused servings forfeited at expiry |
+| `refund` | −N | Servings refunded |
+
+**Remaining = sum of ledger quantities for the subscription.**
+
+Constraints that protect the balance:
+
+- A unique rule so a given `delivery_id` can have only one `delivery_consumed` entry (idempotency).
+- A check that the sum never goes below zero.
+- Ledger rows cannot be updated or deleted (enforced by database rules, not only by the app).
+- Only the delivery-confirmation function may insert `delivery_consumed` rows.
+
+Worked example: purchase +24, ten delivery_consumed (−10) gives remaining 14. A pause adds no ledger rows; it only stops new scheduled deliveries.
+
+## Status values
+
+**Subscription:** pending_payment, active, paused, completed, expired, cancelled, refund_pending, refunded.
+Allowed paths: pending_payment → active; active ↔ paused; active → completed | expired | cancelled; cancelled | active → refund_pending → refunded. Everything else is rejected.
+
+**Delivery:** scheduled, prepared, dispatched, delivered, failed, skipped, rescheduled. Only `delivered` writes a consuming ledger entry.
+
+**Payment:** initiated, successful, failed, pending, refunded, partially_refunded.
+
+## Access rules (deny by default)
+
+| Role | Can read | Can write |
+|---|---|---|
+| Customer | Own customer row, subscriptions, deliveries, payments, notifications | Pause and renewal requests; profile and address changes |
+| Outlet staff | Deliveries and subscriptions for own outlet only | Delivery status for own outlet only |
+| Owner | Everything | Everything, with audit logging |
+| Server (service role) | As needed | Payment activation, ledger writes; never exposed to the browser |
+
+Test each role by trying to read and write what it should not be able to.
+
+## Later tables (Phases 3 and 4)
+
+| Table | Purpose |
+|---|---|
+| `product_categories`, `recipes`, `recipe_ingredients` | Recipe versions by effective date; restricted access; never exposed publicly |
+| `ingredients`, `suppliers`, `inventory`, `stock_movements` | Stock with purchases, consumption, wastage, adjustments; consumption uses the recipe version in force on the delivery date |
+| `sales_log` | Walk-in and aggregator sales so stock stays accurate |
+| `party_orders`, `party_order_items`, `party_payments` | Enquiry, quote, advance, balance, event date |
+| `points_ledger`, `wallet_ledger` | Rewards and prepaid balance, append-only |
+| `roles`, `role_permissions` | Franchise and manager access |
+
+## Indexes and performance notes
+
+Index `deliveries(outlet_id, scheduled_date)`, `subscriptions(customer_id)`, `subscriptions(status)`, `payments(gateway_order_id)`, `payment_events(gateway_event_id)` and `subscription_ledger(subscription_id)`. For heavy reports later, consider summary tables or a read-only copy rather than slowing the daily screens.

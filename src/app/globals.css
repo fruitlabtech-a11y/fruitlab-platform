@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+/* Fruit Lab brand palette (locked in the project spec) */
+@theme {
+  --color-strawberry: #fda2ac;  /* Soft Strawberry: main backgrounds */
+  --color-crimson: #cb0e31;     /* Vibrant Crimson Red: typography and branding */
+  --color-lime: #bad62c;        /* Lime Green: accents */
+}
+
+body {
+  background-color: var(--color-strawberry);
+  color: var(--color-crimson);
+}

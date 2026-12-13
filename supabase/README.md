@@ -1,0 +1,34 @@
+# Database (Supabase / PostgreSQL)
+
+## Layout
+
+- `migrations/` numbered SQL files, applied in order. Never edit a migration that has run on a shared database; add a new one instead.
+- `tests/` SQL tests. `0*.sql` files are access-rule tests that run inside a transaction and roll back. `ci_stub_auth.sql` is only for plain-Postgres test databases (CI), never for Supabase.
+
+## Rules for every migration
+
+1. Deny by default: revoke browser-role privileges on new tables, then grant only what is needed, and enable row-level security with explicit policies.
+2. Money in integer paise. History tables append-only (no update or delete from any app role).
+3. Customers have their own id; the login id is one nullable link.
+4. Show the SQL for review. Run on staging first, never on live data first.
+5. Every new table needs a test in `tests/` for each role (customer, outlet staff, owner, anonymous).
+6. Keep the undo steps in a comment at the bottom of the file.
+
+## Migrations planned by session
+
+| File | Session | Content |
+|---|---|---|
+| 0001_foundation.sql | 1.2 | outlets, staff_users, customers, audit_logs (done, to be reviewed) |
+| 0002_plans_prices_offers.sql | 1.3 | plans, versioned prices, date-ranged offers |
+| 0003_subscriptions_ledger.sql | 1.4 | subscriptions, append-only ledger with one-consumption-per-delivery rule |
+| 0004_deliveries.sql | 1.5 and 1.6 | deliveries, status history, holidays |
+| 0005_pauses.sql | 1.7 | subscription_pauses |
+| 0006_payments.sql | 1.8 | payments, payment_events (unique event id), refunds |
+
+## Running the tests locally
+
+With a local Supabase (`npx supabase start`), or a staging project, run:
+
+    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/0001_access_rules.sql
+
+Use staging or local only.

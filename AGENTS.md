@@ -1,0 +1,53 @@
+# AGENTS.md: Standing instructions for AI coding tools
+
+You are helping build the Fruit Lab subscription and operations platform. The owner is not a professional developer, so explain decisions in plain language and keep changes small and reviewable.
+
+## Read first
+- `docs/02-project-brief.md` for context and stack
+- `docs/01-development-charter.md` for the rules (these are mandatory)
+- `docs/04-policy-decisions.md` for business rules; if a rule is undecided, ask instead of guessing
+- `docs/05-data-model.md` before changing the database
+- Skills in `.claude/skills/` when touching balances, payments, security, migration, messaging or releases
+
+## Stack
+TypeScript, Next.js (App Router), Tailwind CSS, PostgreSQL on Supabase, Supabase Auth with mobile OTP, Razorpay for payments, WhatsApp Business Platform and an Indian SMS provider for messages. Tests with Vitest and Playwright. Validation with Zod.
+
+## Non-negotiable rules
+1. Subscription balance = purchased servings minus confirmed deliveries, calculated in ONE module. Never recompute it elsewhere.
+2. Only a confirmed delivery consumes a serving. Scheduled, prepared, dispatched, skipped or failed deliveries do not.
+3. Never edit or delete financial or delivery history. Corrections are new reversing entries with a reason and actor.
+4. Every payment and delivery action must be safe to repeat (idempotent). A duplicate event changes nothing.
+5. Money is stored as integer paise. The server decides prices, never the browser.
+6. A subscription activates only after server-side verification of the gateway confirmation, never because the customer returned to the site.
+7. Deny by default for database access. Every table needs explicit access rules and tests for each role.
+8. No secrets in code. Never expose the database admin (service) key to the browser.
+9. Validate all input on the server with Zod, including webhook payloads. Verify webhook signatures first.
+10. Keep vendor code behind small modules (`auth`, `payments`, `messaging`) so a provider can be swapped.
+11. Every table carries `outlet_id` where relevant, plus `created_at` and `updated_at`.
+12. Prices, plans and offers are database settings, never hardcoded.
+13. Prototype shortcuts (`PAYMENTS_MODE=fake`, `MESSAGING_MODE=log`) must never run in production; keep the guards in `src/lib/env.ts` and their tests. Use fake data only until the owner says the prototype has passed the real-data gate (`docs/10-prototype-plan.md`).
+
+## How to work
+- One small task per session. State a short plan before changing code.
+- Write or update tests first for money, balance, pause and permission rules.
+- Change as few files as practical. Do not refactor unrelated code.
+- Never run migrations or data changes against the live database. Use a staging copy and show the SQL for review.
+- Do not add packages without saying why and checking they are well maintained.
+- If a requirement is ambiguous or a policy is undecided, stop and ask one clear question.
+- After finishing, list: what changed, what was tested, what still needs a human check.
+
+## Commands
+- `npm ci` install exact dependencies
+- `npm run check` typecheck, tests and production build (run before every commit)
+- `npm test` unit tests only; `npm run dev` local app at http://localhost:3000
+- Database tests: see `supabase/README.md` (run on staging or local only)
+
+## Where things are
+- `src/lib/money.ts` integer-paise money helpers
+- `src/lib/ledger/balance.ts` the single balance calculation (starting point, to be wired to the database)
+- `src/lib/env.ts` validated server settings
+- `supabase/migrations/` numbered database changes; `supabase/tests/` access-rule tests
+- `NOTES.md` where the last session stopped
+
+## Out of scope unless asked
+Phases 3 and 4 features, native mobile apps, in-store billing, Petpooja integration.
