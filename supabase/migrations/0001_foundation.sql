@@ -16,6 +16,7 @@
 create or replace function public.set_updated_at()
 returns trigger
 language plpgsql
+set search_path = ''
 as $$
 begin
   new.updated_at = now();
@@ -26,6 +27,7 @@ $$;
 create or replace function public.block_modification()
 returns trigger
 language plpgsql
+set search_path = ''
 as $$
 begin
   raise exception 'This table is append-only: % is not allowed', tg_op;
@@ -194,3 +196,11 @@ create policy customers_update_own on public.customers
 create policy audit_logs_owner_read on public.audit_logs
   for select to authenticated
   using (public.is_owner());
+
+-- ---------------------------------------------------------------------------
+-- Undo (staging or local only; this deletes the tables and ALL their data):
+--   drop table if exists public.audit_logs, public.customers, public.staff_users, public.outlets cascade;
+--   drop function if exists public.is_owner(), public.staff_outlet_id(),
+--     public.set_updated_at(), public.block_modification();
+--   drop type if exists public.staff_role;
+-- ---------------------------------------------------------------------------
