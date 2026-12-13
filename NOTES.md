@@ -22,7 +22,10 @@ Session notes. Update at the end of each session (see docs/09-ai-prompt-playbook
 - Session 1.3: plans, prices and offers (needs real prices).
 
 ## Decisions made (copy to docs/04-policy-decisions.md decision log)
-- (none yet)
+- 2026-12-13: owner answered P1 to P15; recorded in docs/04-policy-decisions.md (P13 GST still open).
 
 ## Open questions
 - Real subscriber counts per outlet; weekly and half-monthly prices.
+- P7: Sunday cutoff time for the weekly drink choice; what is prepared if no choice is made; can one subscription mix items from several types?
+- P8: can new-member and payday offers combine on a first purchase?
+- The brief lists Drink and Fruit Bowl subscriptions; P7 names four types (Detox, Protein shakes, Smoothies / fruit blends, Oatmeal / chia pudding). Confirm the product list and placeholder prices before session 1.3.

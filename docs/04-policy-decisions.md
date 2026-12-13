@@ -76,20 +76,20 @@ These are business rules, not technical choices. The software cannot be finished
 
 | ID | Decision | Decided by | Date | Notes |
 |---|---|---|---|---|
-| P1 | | | | |
-| P2 | | | | |
-| P3 | | | | |
-| P4 | | | | |
-| P5 | | | | |
-| P6 | | | | |
-| P7 | | | | |
-| P8 | | | | |
-| P9 | | | | |
-| P10 | | | | |
-| P11 | | | | |
-| P12 | | | | |
-| P13 | | | | |
-| P14 | | | | |
-| P15 | | | | |
+| P1 | Customer may pause any delivery day they are unavailable. Pause is automatic if requested by 8 PM the previous day. No limit on number or length of pauses; the end date moves by the paused delivery days. | Owner | 2026-12-13 | Replaces the suggested 7-day / 2-pause limits. |
+| P2 | Servings never expire. The customer always receives the full number purchased (e.g. 24); the end date keeps extending. No grace period, no forfeiture, no outer time limit. | Owner | 2026-12-13 | So there is no automatic "Expired" status from unused servings. |
+| P3 | No deliveries on Sundays, holidays or public holidays. Closure days are not delivery days, so the end date moves automatically. Owner marks holidays in the system. | Owner | 2026-12-13 | Matches suggested default. |
+| P4 | Customer not available and did not pause in time: the delivery counts as delivered and the serving is consumed. Failure caused by Fruit Lab (late, wrong drink, spoiled): serving not consumed; redelivered on another day. Every failure needs a reason code. | Owner | 2026-12-13 | No "two attempts" rule stated; one attempt is enough to consume when the customer is unavailable. |
+| P5 | No refunds. The customer receives all purchased servings instead. | Owner | 2026-12-13 | Confirm consumer-law and Razorpay requirements with a professional before go-live. Refund Pending / Refunded statuses kept for exceptions the owner may approve. |
+| P6 | Suggested default accepted: customer picks a start date; first delivery is the next delivery day after payment confirmation if ordered before 8 PM, otherwise the day after. | Owner | 2026-12-13 | |
+| P7 | Customer chooses drinks weekly: by Sunday they confirm what they want for the next 6 delivery days (Monday to Saturday). Subscription types: Detox, Protein shakes, Smoothies / fruit blends, Oatmeal / chia pudding. | Owner | 2026-12-13 | Open: Sunday cutoff time; what is prepared if no choice is made; whether one subscription can mix items from several types. |
+| P8 | No offers on renewals. | Owner | 2026-12-13 | Open: can the new-member and payday offers combine on a first purchase? (Suggested: one offer per purchase, the better one.) |
+| P9 | No address changes during a subscription. Deliveries in a mostly fixed time window. | Owner | 2026-12-13 | Delivery area per outlet still to define. |
+| P10 | A customer may hold several subscriptions at once, each with its own balance and schedule. | Owner | 2026-12-13 | Matches suggested default. |
+| P11 | Suggested default accepted: decide when the first franchise outlet is agreed; until then all payments go to Fruit Lab. | Owner | 2026-12-13 | |
+| P12 | Suggested default accepted: enquiry, quote, 50% advance, balance before delivery, owner-set lead time; Phase 3 module. | Owner | 2026-12-13 | |
+| P13 | Not decided yet. | Owner | 2026-12-13 | Must be confirmed with the accountant before real payments (Gate 2). |
+| P14 | Suggested default accepted: transactional messages by default; marketing only with consent and easy opt-out. | Owner | 2026-12-13 | |
+| P15 | Suggested default accepted: keep subscription and payment records for the period the accountant advises; delete or anonymise inactive customer data on request within those obligations. | Owner | 2026-12-13 | |
 
 **Rule:** when a decision changes after launch, add a new row with the date; never overwrite the old one, and record which subscriptions it applies to.
