@@ -21,16 +21,21 @@ Session notes. Update at the end of each session (see docs/09-ai-prompt-playbook
 - 2026-12-20 (session 1.6, branch session-1-6-delivery-workflow): wrote 0005_delivery_workflow.sql (update_delivery, undo_delivery, failure reasons, delivery_status_history), its tests, and src/lib/deliveries/workflow.ts. The server can no longer call consume_delivery or reverse_delivery directly, so their helpers were removed from store.ts and the 0003, 0004 and simultaneous tests were adapted. `npm run check` passes locally. CI passes. 0005 was applied to staging on 2026-12-20; the 0003, 0004 and 0005 tests pass there, nothing was left behind, and the security advisor shows only the 2 known warnings from 0001.
 - 2026-12-20: session 1.6 merged to main (pull request 5).
 - 2026-12-20 (session 1.7, branch session-1-7-pauses): wrote 0006_pauses.sql (subscription_pauses, pause_subscription, change_pause, cancel_pause; the daily list leaves out paused subscriptions; only the owner can skip a delivery), its tests, and src/lib/subscriptions/pauses.ts. The expected end date counts paused days. `npm run check` passes locally. CI passes. 0006 was applied to staging on 2026-12-20; the 0004, 0005 and 0006 tests pass there, nothing was left behind, and the security advisor shows only the 2 known warnings from 0001.
+- 2026-12-20: session 1.7 merged to main (pull request 6).
+- 2026-12-20 (session 1.8, branch session-1-8-payments): wrote 0007_payments.sql (payments, payment_events, refunds, order expiry setting), its tests, and src/lib/payments with a pretend provider. A subscription now starts only through a verified payment: the server lost direct use of activate_subscription, its helper was removed from store.ts, and the 0003, 0005 and simultaneous tests were adapted. `npm run check` passes locally. CI passes, including the same-moment payment tests. 0007 was applied to staging on 2026-12-20; the 0003, 0005 and 0007 tests pass there, nothing was left behind, and the security advisor shows only the 2 known warnings from 0001.
 
 ## Next
 - Owner: reset the `fruitlab-staging` database password in the Supabase dashboard and store it in the password manager; delete the Seoul project.
 - service_role has full rights on the 0001 tables on staging, including update, delete and truncate on audit_logs (triggers block update and delete). Check truncate and tighten in the session 1.14 security review.
-- Session 1.7: open a pull request and merge it.
+- Session 1.8: open a pull request and merge it.
+- Session 1.9 needs: buttons to mark a pretend payment paid or failed (getFakeProvider().sign, then handleWebhook), a list of flagged payments (payments.problem is not empty), and a way to record cash or UPI taken at the outlet (payments.provider has no value for this yet).
+- For Razorpay (after Gate 1): add razorpay.ts behind provider.ts, the public webhook address, an alert for bad signatures and unknown orders, and refunds that finish later. Compare orders that got no message with Razorpay once a day.
+- If one order is paid twice, it is flagged (paid_twice), but the app can only refund the first payment. Return the second one in the gateway's own dashboard for now; there is no way to clear the flag yet.
+- A subscription whose servings are all used cannot be refunded in the app.
 - Nobody is reminded about a pause without a return date. Decide later whether to send a message (messaging session).
 - Session 1.5 left for later: the automatic nightly run of the lists (a database job after the cutoff); reopening a day closed by mistake (admin screen, 1.9).
 - The nested database reads in src/lib/schedule/schedule.ts and src/lib/subscriptions/purchase.ts are tested only with a stand-in; try them against staging when the first screen uses them.
 - Known limit of 1.6: an undone delivery stays skipped, so it cannot be marked delivered again for the same day (decide with the owner before the staff screen, 1.10).
-- Session 1.8: two unpaid subscriptions can both hold the new-member price; check again before payment.
 - Complete docs/00-setup-guide.md step 12 checklist.
 - Fill docs/04-policy-decisions.md (P1 to P6 first).
 

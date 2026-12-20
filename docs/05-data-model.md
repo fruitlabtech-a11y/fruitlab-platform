@@ -32,9 +32,9 @@ A starting design for PostgreSQL. It is a guide for the AI tool and the reviewer
 | `subscription_pauses` | subscription_id, start_date, resume_date (first day delivered again; empty = until changed), reason, requested_by, cancelled_at, created_at | Changed only by the functions in 0006; every change is also in audit_logs. No approval (P1). The delivery days missed are worked out, not stored, because closed days can change |
 | `deliveries` | subscription_id, outlet_id, scheduled_date, menu_item_id (empty until the weekly choice), status, reason_code, status_reason (internal note), delivered_at | One serving per subscription per day. Changed only by `update_delivery`, `undo_delivery` and `close_day` (0004, 0005) |
 | `delivery_status_history` | delivery_id, from_status, to_status, reason_code, note, actor_auth_user_id, created_at | Append-only; visible to the owner and the outlet's staff |
-| `payments` | customer_id, subscription_id, gateway_order_id, gateway_payment_id, amount_paise, discount_paise, method, status, created_at | Status values below |
-| `payment_events` | gateway_event_id (unique), event_type, payload, processed_at | Webhook log; prevents double processing |
-| `refunds` | payment_id, amount_paise, reason, status, gateway_refund_id | Linked to payments |
+| `payments` | subscription_id (unique), customer_id, outlet_id, provider, gateway_order_id, gateway_payment_id, amount_paise, amount_received_paise, method, status, problem, expires_at, paid_at | One order per subscription; changed only by the functions in 0007. The discount is on the subscription |
+| `payment_events` | provider, gateway_event_id (unique), event_type, gateway_order_id, gateway_payment_id, amount_paise, payment_id, outcome, created_at | Append-only log of verified messages; prevents double processing. The full message is not stored |
+| `refunds` | payment_id (unique), amount_paise, reason, requested_by, status (requested, done), gateway_refund_id | Full refunds by the owner only |
 | `holidays` | outlet_id (nullable = all outlets), holiday_date, reason | Closed days; added through close_day() |
 | `notifications` | customer_id, channel, template, status, provider_message_id, sent_at | Communication history |
 | `consents` | customer_id, type, granted, version, created_at | Marketing and terms |
@@ -72,7 +72,7 @@ Pauses are dates in `subscription_pauses`, so a paused subscription keeps the st
 
 **Delivery:** scheduled, prepared, dispatched, delivered, failed, skipped, rescheduled. Only `delivered` writes a consuming ledger entry.
 
-**Payment:** initiated, successful, failed, pending, refunded, partially_refunded.
+**Payment:** initiated, failed (can be tried again), successful, flagged (money received, owner must decide), refunded. An unpaid order past `expires_at` has lapsed; this is worked out, not stored.
 
 ## Access rules (deny by default)
 

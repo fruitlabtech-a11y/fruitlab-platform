@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fakeDb } from "../testing/fake-db";
-import { activateSubscription, changeSubscriptionStatus, getRemainingServings } from "./store";
+import { changeSubscriptionStatus, getRemainingServings } from "./store";
 
 const entry = (entry_type: string, quantity: number) => ({ entry_type, quantity });
 
@@ -19,10 +19,8 @@ describe("ledger store", () => {
 
   it("passes on what the database decided", async () => {
     const { db, calls } = fakeDb({
-      activate_subscription: { data: false },
       change_subscription_status: { data: true },
     });
-    await expect(activateSubscription(db, "s1")).resolves.toBe(false);
     await expect(changeSubscriptionStatus(db, "s1", "paused", "u1", "Travelling")).resolves.toBe(true);
     expect(calls).toContain(
       'rpc.change_subscription_status({"p_subscription_id":"s1","p_to":"paused","p_reason":"Travelling","p_actor":"u1"})',
