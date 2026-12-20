@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { ledgerRows, servingsLeft } from "../ledger/store";
 import { paymentState } from "../payments/payments";
+import { currentAndUpcoming } from "../pricing/plans";
 
 /** The most rows a list shows. The screen says so when there are more. */
 export const LIST_LIMIT = 500;
@@ -134,4 +135,61 @@ export async function listPayments(db: SupabaseClient, at: Date = new Date()) {
     problem: row.problem,
     when: row.paid_at ?? row.created_at,
   }));
+}
+
+const groupRow = z.object({
+  id: z.string(),
+  name: z.string(),
+  active: z.boolean(),
+  subscription_type_items: z.array(z.object({ menu_item_id: z.string() })),
+  plans: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      servings: z.int(),
+      max_item_price_paise: z.int().nullable(),
+      active: z.boolean(),
+      plan_prices: z.array(z.object({ price_paise: z.int(), valid_from: z.string() })),
+    }),
+  ),
+});
+const menuItemRow = z.object({ id: z.string(), category: z.string(), name: z.string(), price_paise: z.int(), active: z.boolean() });
+
+/** Every subscription group with its plans and prices, also the ones that are not on sale. */
+export async function listGroups(db: SupabaseClient, at: Date = new Date()) {
+  const rows = read(
+    "plans",
+    await db
+      .from("subscription_types")
+      .select(
+        "id, name, active, subscription_type_items(menu_item_id), " +
+          "plans(id, name, servings, max_item_price_paise, active, plan_prices(price_paise, valid_from))",
+      )
+      .order("name"),
+    z.array(groupRow),
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    onSale: row.active,
+    itemIds: row.subscription_type_items.map((item) => item.menu_item_id),
+    plans: row.plans
+      .map((plan) => ({
+        id: plan.id,
+        name: plan.name,
+        servings: plan.servings,
+        itemLimitPaise: plan.max_item_price_paise,
+        onSale: plan.active,
+        ...currentAndUpcoming(plan.plan_prices, at),
+      }))
+      .sort((a, b) => a.servings - b.servings || a.name.localeCompare(b.name)),
+  }));
+}
+
+export async function listMenuItems(db: SupabaseClient) {
+  return read(
+    "menu",
+    await db.from("menu_items").select("id, category, name, price_paise, active").order("category").order("name"),
+    z.array(menuItemRow),
+  );
 }

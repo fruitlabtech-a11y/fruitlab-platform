@@ -4,31 +4,13 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireOwner } from "@/lib/auth/session";
-import { MobileInUseError, createCustomer } from "@/lib/customers/customers";
+import { createCustomer } from "@/lib/customers/customers";
 import { createOrder } from "@/lib/payments/payments";
 import { getPaymentProvider } from "@/lib/payments/provider";
 import { simulatePayment } from "@/lib/payments/simulate";
-import { PlanNotOnSaleError } from "@/lib/pricing/quote";
-import { CustomerCannotBuyError, InvalidStartDateError, createSubscription } from "@/lib/subscriptions/purchase";
+import { createSubscription } from "@/lib/subscriptions/purchase";
 import type { FormState } from "../form";
-import { formatDay } from "./labels";
-
-/** A message the owner can act on. Unexpected errors are logged and not shown. */
-function explain(error: unknown): FormState {
-  if (error instanceof z.ZodError) return { message: error.issues[0]?.message ?? "Check the details" };
-  if (error instanceof InvalidStartDateError) {
-    return { message: `Deliveries cannot start on that day. The earliest day is ${formatDay(error.earliest)}.` };
-  }
-  if (
-    error instanceof MobileInUseError ||
-    error instanceof PlanNotOnSaleError ||
-    error instanceof CustomerCannotBuyError
-  ) {
-    return { message: error.message };
-  }
-  console.error(error instanceof Error ? error.message : "Unknown error");
-  return { message: "Something went wrong. Check the page before trying again." };
-}
+import { explain } from "./explain";
 
 export async function addCustomer(_state: FormState, data: FormData): Promise<FormState> {
   const { db, actor } = await requireOwner();
