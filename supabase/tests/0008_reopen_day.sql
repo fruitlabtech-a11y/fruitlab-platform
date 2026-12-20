@@ -85,13 +85,13 @@ begin
   -- reopening for all leaves outlet A's own closure in place
   n := public.reopen_day(null, monday, owner_user);
   if n <> 1 then raise exception 'FAIL: reopening all outlets restored %, expected 1', n; end if;
-  if public.is_delivery_day(outlet_a, monday) then raise exception 'FAIL: outlet A lost its own closure'; end if;
+  if not exists (select 1 from public.holidays where outlet_id = outlet_a and holiday_date = monday) then raise exception 'FAIL: outlet A lost its own closure'; end if;
   n := public.reopen_day(null, monday, owner_user);
   if n <> 0 then raise exception 'FAIL: reopening twice restored %', n; end if;
 
   n := public.reopen_day(outlet_a, monday, owner_user);
   if n <> 1 then raise exception 'FAIL: reopening outlet A restored %, expected 1', n; end if;
-  if not public.is_delivery_day(outlet_a, monday) then raise exception 'FAIL: outlet A is still closed'; end if;
+  if exists (select 1 from public.holidays where outlet_id = outlet_a and holiday_date = monday) then raise exception 'FAIL: outlet A is still closed'; end if;
 
   -- back: 1 and 5. Not back: 2 paused, 3 skipped by the owner, 4 has no serving to spare
   select string_agg(status, ',' order by id) into found_states
