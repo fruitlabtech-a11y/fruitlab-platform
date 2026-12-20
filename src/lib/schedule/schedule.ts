@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { getRemainingServings } from "../ledger/store";
 import { indianDate } from "../pricing/price";
+import { getPauses } from "../subscriptions/pauses";
 import { addDays, earliestDeliveryDay, expectedEndDate } from "./calendar";
 
 const dateSchema = z.iso.date();
@@ -113,8 +114,9 @@ const subscriptionRow = z.object({
 });
 
 /**
- * The day the last serving should arrive, if nothing is missed. It is worked out each time, so closed
- * and missed days move it. Null when it cannot be known: not active, or no servings left.
+ * The day the last serving should arrive, if nothing is missed. It is worked out each time, so closed,
+ * paused and missed days move it. Null when it cannot be known: not active, no servings left, or paused
+ * with no return date.
  */
 export async function getExpectedEndDate(
   db: SupabaseClient,
@@ -131,9 +133,10 @@ export async function getExpectedEndDate(
   if (subscription.status !== "active" || !subscription.activated_at) return null;
 
   const today = indianDate(at);
-  const [servingsLeft, closedDays, openToday] = await Promise.all([
+  const [servingsLeft, closedDays, pauses, openToday] = await Promise.all([
     getRemainingServings(db, subscriptionId),
     getClosedDays(db, subscription.outlet_id, today),
+    getPauses(db, subscriptionId),
     db
       .from("deliveries")
       .select("id")
@@ -149,5 +152,5 @@ export async function getExpectedEndDate(
     earliestDeliveryDay(new Date(subscription.activated_at), subscription.outlets.daily_cutoff, closedDays),
     stillToday ? today : addDays(today, 1),
   ].reduce((latest, day) => (day > latest ? day : latest));
-  return expectedEndDate(servingsLeft, firstDay, closedDays);
+  return expectedEndDate(servingsLeft, firstDay, closedDays, pauses);
 }

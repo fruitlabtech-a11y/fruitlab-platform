@@ -48,6 +48,26 @@ describe("expectedEndDate", () => {
     expect(expectedEndDate(1, "2026-12-20", none)).toBe("2026-12-21");
   });
 
+  it("moves by the paused delivery days, not calendar days", () => {
+    const pause = (startDate: string, returnDate: string | null) => [{ startDate, returnDate }];
+    // two delivery days missed
+    expect(expectedEndDate(6, "2026-12-21", none, pause("2026-12-22", "2026-12-24"))).toBe("2026-12-29");
+    // Saturday to Monday: only Saturday counts, because Sunday is not a delivery day
+    expect(expectedEndDate(6, "2026-12-21", none, pause("2026-12-26", "2026-12-28"))).toBe("2026-12-28");
+    // a closed day inside the pause is not counted twice
+    expect(expectedEndDate(6, "2026-12-21", christmas, pause("2026-12-24", "2026-12-26"))).toBe("2026-12-29");
+    // two pauses, one right after the other, from the first day
+    expect(
+      expectedEndDate(1, "2026-12-21", none, [...pause("2026-12-21", "2026-12-23"), ...pause("2026-12-23", "2026-12-25")]),
+    ).toBe("2026-12-25");
+    // a pause after the last serving changes nothing
+    expect(expectedEndDate(6, "2026-12-21", none, pause("2026-12-28", null))).toBe("2026-12-26");
+  });
+
+  it("is unknown when a pause has no return date", () => {
+    expect(expectedEndDate(6, "2026-12-21", none, [{ startDate: "2026-12-23", returnDate: null }])).toBeNull();
+  });
+
   it("has no end date when nothing is left", () => {
     expect(expectedEndDate(0, "2026-12-21", none)).toBeNull();
   });

@@ -27,7 +27,7 @@ Delivery: scheduled → prepared → dispatched → delivered; failed, skipped a
 - Pausing stops new scheduled deliveries; it writes no ledger rows and keeps the original subscription record and all completed deliveries.
 - Resuming restores scheduling with the same remaining balance.
 - Count **delivery days**, not calendar days, when recalculating the expected end date (Monday to Saturday, excluding closure days).
-- Store each pause with request date, start date, resume date, delivery days paused, reason and approval status.
+- Pauses are dates in `subscription_pauses`, changed only through `src/lib/subscriptions/pauses.ts`. The subscription's status stays `active`. No approval is needed; the cutoff is 8 PM the evening before (P1).
 
 ## Workflow when making a change
 

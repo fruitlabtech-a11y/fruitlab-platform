@@ -32,7 +32,7 @@ Duration: roughly 4 to 8 weeks part-time (estimate), depending on how many hours
 - Daily delivery list for Monday to Saturday (1.5)
 - Delivery workflow where only "Delivered" consumes a serving, with correction by reversing entry (1.6)
 - Pause and resume with history (1.7)
-- Admin dashboard: customers, subscriptions, payments, today's deliveries, pause approvals (1.9)
+- Admin dashboard: customers, subscriptions, payments, today's deliveries, pauses (1.9)
 - CSV exports (1.11)
 - A simple read-only customer page showing status, drinks left and delivery history (a trimmed version of 2.4)
 - Demo data (about 20 fake customers across two outlets) and a script that loads it

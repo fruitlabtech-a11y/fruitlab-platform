@@ -29,14 +29,29 @@ export function earliestDeliveryDay(at: Date, cutoff: string, closedDays: Readon
   return nextDeliveryDay(addDays(indianDate(at), time < cutoff ? 1 : 2), closedDays);
 }
 
-/** The day the last serving arrives if one is delivered on every delivery day from `firstDay`. */
+/** Paused from startDate up to, but not including, returnDate. No returnDate = until changed. */
+export type Pause = { startDate: string; returnDate: string | null };
+
+/** The first delivery day from `from` that is not paused, or null if a pause has no return date. */
+function nextServedDay(from: string, closedDays: ReadonlySet<string>, pauses: readonly Pause[]): string | null {
+  let day = nextDeliveryDay(from, closedDays);
+  for (;;) {
+    const pause = pauses.find((p) => p.startDate <= day && (p.returnDate === null || day < p.returnDate));
+    if (!pause) return day;
+    if (pause.returnDate === null) return null;
+    day = nextDeliveryDay(pause.returnDate, closedDays);
+  }
+}
+
+/** The day the last serving arrives if one is delivered on every unpaused delivery day from `firstDay`. */
 export function expectedEndDate(
   servingsLeft: number,
   firstDay: string,
   closedDays: ReadonlySet<string>,
+  pauses: readonly Pause[] = [],
 ): string | null {
   if (servingsLeft < 1) return null;
-  let day = nextDeliveryDay(firstDay, closedDays);
-  for (let i = 1; i < servingsLeft; i++) day = nextDeliveryDay(addDays(day, 1), closedDays);
+  let day = nextServedDay(firstDay, closedDays, pauses);
+  for (let i = 1; day && i < servingsLeft; i++) day = nextServedDay(addDays(day, 1), closedDays, pauses);
   return day;
 }

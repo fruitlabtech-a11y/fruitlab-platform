@@ -26,6 +26,7 @@ const updateSchema = z.union([
     note: text.optional(),
   }),
   z.strictObject({ deliveryId, to: z.literal("failed"), reasonCode: z.literal("other"), note: text }),
+  // Owner only (the database checks), for example when a customer phones after the pause cutoff.
   z.strictObject({ deliveryId, to: z.literal("skipped"), note: text }),
 ]);
 

@@ -13,7 +13,7 @@ Fruit Lab is a healthy food and drink business in Hyderabad selling smoothies, f
 A web platform that replaces paper registers and WhatsApp/sheet tracking for the subscription business:
 
 - Customer website (mobile-first): register, buy a subscription, pay online, see drinks left, see delivery history, request pauses and renewals.
-- Owner admin dashboard: customers, subscriptions, payments, daily deliveries, pause approvals, reports and exports.
+- Owner admin dashboard: customers, subscriptions, payments, daily deliveries, pauses, reports and exports.
 - Outlet staff screen: today's delivery list; mark Prepared, Dispatched, Delivered.
 - Notifications: payment confirmation, delivery confirmation, renewal reminders.
 
