@@ -1,0 +1,116 @@
+import { describe, expect, it } from "vitest";
+import { fakeDb } from "../testing/fake-db";
+import { closeDay, generateDailyLists, getDeliveryList, getExpectedEndDate } from "./schedule";
+
+const now = new Date("2026-12-21T10:00:00+05:30"); // a Monday
+const subscription = {
+  status: "active",
+  start_date: "2026-12-21",
+  activated_at: "2026-12-19T06:00:00+00:00",
+  outlet_id: "o1",
+  outlets: { daily_cutoff: "20:00:00" },
+};
+const endDateDb = (over: object = {}, openToday: unknown[] = [], quantity = 6) =>
+  fakeDb({
+    subscriptions: { data: { ...subscription, ...over } },
+    subscription_ledger: { data: [{ entry_type: "purchase", quantity }] },
+    deliveries: { data: openToday },
+    holidays: { data: [] },
+  }).db;
+
+describe("generateDailyLists", () => {
+  it("makes the list for every outlet and reports how many were added", async () => {
+    const { db, calls } = fakeDb({
+      outlets: { data: [{ id: "o1", name: "Puppalaguda" }, { id: "o2", name: "Kompally" }] },
+      generate_deliveries: { data: 3 },
+    });
+    await expect(generateDailyLists(db, "2026-12-22")).resolves.toEqual([
+      { outlet: "Puppalaguda", created: 3 },
+      { outlet: "Kompally", created: 3 },
+    ]);
+    expect(calls).toContain('rpc.generate_deliveries({"p_outlet_id":"o2","p_date":"2026-12-22"})');
+  });
+
+  it("still tries every outlet when one fails, then reports which", async () => {
+    const { db, calls } = fakeDb({
+      outlets: { data: [{ id: "o1", name: "Puppalaguda" }, { id: "o2", name: "Kompally" }] },
+      generate_deliveries: { data: null, error: { message: "Too early" } },
+    });
+    await expect(generateDailyLists(db, "2026-12-22")).rejects.toThrow(/Puppalaguda: Too early.*Kompally: Too early/);
+    expect(calls.filter((c) => c.startsWith("rpc."))).toHaveLength(2);
+  });
+
+  it("rejects something that is not a date", async () => {
+    await expect(generateDailyLists(fakeDb({}).db, "tomorrow")).rejects.toThrow();
+  });
+});
+
+describe("getDeliveryList", () => {
+  it("shows who gets a delivery and from which plan, with the drink empty for now", async () => {
+    const row = {
+      id: "d1",
+      status: "scheduled",
+      menu_items: null,
+      subscriptions: {
+        plans: { name: "Drink Monthly" },
+        customers: {
+          full_name: "Test Person",
+          mobile: "+919876543210",
+          address_line: "1 Test Street",
+          area: null,
+          landmark: null,
+          pincode: "500089",
+        },
+      },
+    };
+    const { db, calls } = fakeDb({ deliveries: { data: [row] } });
+    await expect(getDeliveryList(db, "o1", "2026-12-22")).resolves.toEqual([
+      {
+        deliveryId: "d1",
+        status: "scheduled",
+        customerName: "Test Person",
+        mobile: "+919876543210",
+        address: "1 Test Street, 500089",
+        planName: "Drink Monthly",
+        itemName: null,
+      },
+    ]);
+    expect(calls).toContain('deliveries.eq("outlet_id","o1")');
+    expect(calls).toContain('deliveries.eq("scheduled_date","2026-12-22")');
+  });
+});
+
+describe("closeDay", () => {
+  it("returns how many deliveries were skipped", async () => {
+    const { db } = fakeDb({ close_day: { data: 4 } });
+    await expect(closeDay(db, null, "2026-12-25", "Christmas", "u1")).resolves.toBe(4);
+  });
+});
+
+describe("getExpectedEndDate", () => {
+  it("counts today while today's delivery is still open", async () => {
+    await expect(getExpectedEndDate(endDateDb({}, [{ id: "d1" }]), "s1", now)).resolves.toBe("2026-12-26");
+  });
+
+  it("counts from tomorrow once today is done or was missed", async () => {
+    await expect(getExpectedEndDate(endDateDb({}, [], 5), "s1", now)).resolves.toBe("2026-12-26");
+    await expect(getExpectedEndDate(endDateDb(), "s1", now)).resolves.toBe("2026-12-28");
+  });
+
+  it("waits for the start date", async () => {
+    await expect(getExpectedEndDate(endDateDb({ start_date: "2026-12-28" }), "s1", now)).resolves.toBe("2027-01-02");
+  });
+
+  it("starts after a late payment", async () => {
+    const late = { activated_at: "2026-12-21T15:00:00+00:00" }; // 8:30 PM in India
+    const evening = new Date("2026-12-21T21:00:00+05:30");
+    await expect(getExpectedEndDate(endDateDb(late), "s1", evening)).resolves.toBe("2026-12-29");
+  });
+
+  it("is unknown while paused or unpaid", async () => {
+    await expect(getExpectedEndDate(endDateDb({ status: "paused" }), "s1", now)).resolves.toBeNull();
+    await expect(
+      getExpectedEndDate(endDateDb({ status: "pending_payment", activated_at: null }), "s1", now),
+    ).resolves.toBeNull();
+  });
+});

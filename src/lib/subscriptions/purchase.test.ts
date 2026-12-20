@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PlanNotOnSaleError } from "../pricing/quote";
 import { fakeDb } from "../testing/fake-db";
-import { CustomerCannotBuyError, createSubscription, purchaseContext } from "./purchase";
+import { CustomerCannotBuyError, InvalidStartDateError, createSubscription, purchaseContext } from "./purchase";
 
 const CUSTOMER_ID = "a3a5cf0e-2f4b-4f9e-8c57-0f6f3f8f1a01";
 const OUTLET_ID = "a3a5cf0e-2f4b-4f9e-8c57-0f6f3f8f1a02";
@@ -11,7 +11,8 @@ const FRUIT_BOWL = "a3a5cf0e-2f4b-4f9e-8c57-0f6f3f8f1a05";
 const NEW_MEMBER = "a3a5cf0e-2f4b-4f9e-8c57-0f6f3f8f1a06";
 const PAYDAY = "a3a5cf0e-2f4b-4f9e-8c57-0f6f3f8f1a07";
 const SUBSCRIPTION_ID = "a3a5cf0e-2f4b-4f9e-8c57-0f6f3f8f1a08";
-const at = new Date("2026-12-28T12:00:00+05:30"); // inside the payday window
+const at = new Date("2026-12-28T12:00:00+05:30"); // a Monday inside the payday window
+const REQUEST = { planId: PLAN_ID, startDate: "2026-12-29" };
 
 const offer = (id: string, discountPaise: number, newOnly: boolean, window: [number, number] | null) => ({
   discount_paise: discountPaise,
@@ -31,7 +32,8 @@ const offer = (id: string, discountPaise: number, newOnly: boolean, window: [num
 function setup(paidTypes: string[], overrides: Parameters<typeof fakeDb>[0] = {}) {
   const pastPurchases = paidTypes.map((type) => ({ plans: { subscription_type_id: type } }));
   return fakeDb({
-    customers: { data: { status: "active", outlet_id: OUTLET_ID } },
+    customers: { data: { status: "active", outlet_id: OUTLET_ID, outlets: { daily_cutoff: "20:00:00" } } },
+    holidays: { data: [{ holiday_date: "2026-12-31" }] },
     plans: { data: { id: PLAN_ID, name: "Drink Monthly", servings: 24, subscription_type_id: DRINK } },
     plan_prices: { data: { price_paise: 381600 } },
     offer_plans: { data: [offer(NEW_MEMBER, 19100, true, null), offer(PAYDAY, 10000, false, [26, 5])] },
@@ -55,7 +57,7 @@ describe("purchaseContext (who counts as new, and what counts as a renewal)", ()
 });
 
 describe("createSubscription", () => {
-  const buy = (db: ReturnType<typeof setup>["db"], request: unknown = { planId: PLAN_ID }) =>
+  const buy = (db: ReturnType<typeof setup>["db"], request: unknown = REQUEST) =>
     createSubscription(db, { customerId: CUSTOMER_ID, source: "app", at }, request, () => SUBSCRIPTION_ID);
 
   it("saves a new member's price, servings and offer, waiting for payment", async () => {
@@ -74,6 +76,7 @@ describe("createSubscription", () => {
       price_paid_paise: 362500,
       applied_offer_ids: [NEW_MEMBER],
       source: "app",
+      start_date: "2026-12-29",
     };
     expect(calls).toContain(`subscriptions.insert(${JSON.stringify(saved)})`);
   });
@@ -104,15 +107,28 @@ describe("createSubscription", () => {
   it("rejects an amount, customer or status sent by the browser", async () => {
     for (const extra of [{ amount: 1 }, { customerId: CUSTOMER_ID }, { status: "active" }]) {
       const { db, calls } = setup([]);
-      await expect(buy(db, { planId: PLAN_ID, ...extra })).rejects.toThrow();
+      await expect(buy(db, { ...REQUEST, ...extra })).rejects.toThrow();
       expect(calls.some((c) => c.startsWith("subscriptions.insert"))).toBe(false);
     }
   });
 
   it("refuses a customer who is unknown, blocked or has no outlet", async () => {
-    for (const customer of [null, { status: "blocked", outlet_id: OUTLET_ID }, { status: "active", outlet_id: null }]) {
+    const outlets = { daily_cutoff: "20:00:00" };
+    for (const customer of [
+      null,
+      { status: "blocked", outlet_id: OUTLET_ID, outlets },
+      { status: "active", outlet_id: null, outlets: null },
+    ]) {
       const { db } = setup([], { customers: { data: customer } });
       await expect(buy(db)).rejects.toThrow(CustomerCannotBuyError);
+    }
+  });
+
+  it("refuses a start date that is too early, a Sunday or a closed day", async () => {
+    for (const startDate of ["2026-12-28", "2027-01-03", "2026-12-31"]) {
+      const { db, calls } = setup([]);
+      await expect(buy(db, { planId: PLAN_ID, startDate })).rejects.toThrow(InvalidStartDateError);
+      expect(calls.some((c) => c.startsWith("subscriptions.insert"))).toBe(false);
     }
   });
 

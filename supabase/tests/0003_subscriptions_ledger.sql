@@ -34,9 +34,14 @@ insert into public.plans (id, subscription_type_id, name, duration_code, serving
   ('50000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001', 'Test Plan', 'monthly', 24);
 
 -- subscription 1: customer one, outlet A; subscription 2: customer two, outlet B
-insert into public.subscriptions (id, customer_id, plan_id, outlet_id, total_servings, list_price_paise, discount_paise, price_paid_paise) values
-  ('70000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-00000000000a', 24, 381600, 19100, 362500),
-  ('70000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000002', '50000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-00000000000b', 24, 381600, 0, 381600);
+insert into public.subscriptions (id, customer_id, plan_id, outlet_id, total_servings, list_price_paise, discount_paise, price_paid_paise, start_date) values
+  ('70000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-00000000000a', 24, 381600, 19100, 362500, '2030-01-01'),
+  ('70000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000002', '50000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-00000000000b', 24, 381600, 0, 381600, '2030-01-01');
+
+-- enough deliveries to use up subscription 1
+insert into public.deliveries (subscription_id, outlet_id, scheduled_date)
+select '70000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-00000000000a', date '2030-01-01' + i
+from generate_series(1, 30) as i;
 
 -- ---------------------------------------------------------------------------
 -- Balance, repeats and corrections, as the server
@@ -46,12 +51,14 @@ declare
   sub constant uuid := '70000000-0000-0000-0000-000000000001';
   other constant uuid := '70000000-0000-0000-0000-000000000002';
   owner_user constant uuid := '00000000-0000-0000-0000-0000000000a1';
-  d uuid;
+  ds uuid[];
   first_delivery uuid;
   n int;
   r text;
 begin
   execute 'set local role service_role';
+  ds := array(select id from public.deliveries where subscription_id = sub order by scheduled_date);
+  first_delivery := ds[1];
 
   select coalesce(sum(quantity), 0) into n from public.subscription_ledger where subscription_id = sub;
   if n <> 0 then raise exception 'FAIL: an unpaid subscription has % servings', n; end if;
@@ -68,9 +75,7 @@ begin
   if n <> 24 then raise exception 'FAIL: balance starts at %, expected 24', n; end if;
 
   for i in 1..10 loop
-    d := gen_random_uuid();
-    first_delivery := coalesce(first_delivery, d);
-    r := public.consume_delivery(sub, d, null);
+    r := public.consume_delivery(sub, ds[i], null);
     if r <> 'consumed' then raise exception 'FAIL: delivery % returned %', i, r; end if;
   end loop;
   select sum(quantity) into n from public.subscription_ledger where subscription_id = sub;
@@ -124,10 +129,10 @@ begin
     if sqlerrm like 'FAIL:%' then raise; end if;
   end;
 
-  for i in 1..15 loop
-    perform public.consume_delivery(sub, gen_random_uuid(), null);
+  for i in 11..25 loop
+    perform public.consume_delivery(sub, ds[i], null);
   end loop;
-  if public.consume_delivery(sub, gen_random_uuid(), null) <> 'no_balance' then
+  if public.consume_delivery(sub, ds[26], null) <> 'no_balance' then
     raise exception 'FAIL: a serving was used at zero balance';
   end if;
 
@@ -170,9 +175,9 @@ declare
        values ('70000000-0000-0000-0000-000000000002', 'refund', -25)$q$,
     $q$insert into public.subscription_ledger (subscription_id, entry_type, quantity)
        values ('70000000-0000-0000-0000-000000000002', 'purchase', 24)$q$,
-    $q$insert into public.subscriptions (customer_id, plan_id, outlet_id, status, total_servings, list_price_paise, price_paid_paise)
+    $q$insert into public.subscriptions (customer_id, plan_id, outlet_id, status, total_servings, list_price_paise, price_paid_paise, start_date)
        values ('20000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000001',
-               '10000000-0000-0000-0000-00000000000a', 'active', 24, 381600, 381600)$q$
+               '10000000-0000-0000-0000-00000000000a', 'active', 24, 381600, 381600, '2030-01-01')$q$
   ];
 begin
   foreach bad in array statements loop
@@ -185,9 +190,9 @@ begin
   end loop;
 
   begin
-    insert into public.subscriptions (customer_id, plan_id, outlet_id, total_servings, list_price_paise, discount_paise, price_paid_paise)
+    insert into public.subscriptions (customer_id, plan_id, outlet_id, total_servings, list_price_paise, discount_paise, price_paid_paise, start_date)
     values ('20000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000001',
-            '10000000-0000-0000-0000-00000000000a', 24, 381600, 19100, 381600);
+            '10000000-0000-0000-0000-00000000000a', 24, 381600, 19100, 381600, '2030-01-01');
     raise exception 'FAIL: a price that does not add up was accepted';
   exception when check_violation then null;
   end;
@@ -207,6 +212,7 @@ declare
   to_state text;
   step text;
   s uuid;
+  d uuid;
   worked boolean;
   message text;
 begin
@@ -215,14 +221,16 @@ begin
       continue when from_state = to_state;
 
       -- build a one-serving subscription and walk it to the starting status
-      insert into public.subscriptions (customer_id, plan_id, outlet_id, total_servings, list_price_paise, price_paid_paise)
+      insert into public.subscriptions (customer_id, plan_id, outlet_id, total_servings, list_price_paise, price_paid_paise, start_date)
       values ('20000000-0000-0000-0000-000000000002', '50000000-0000-0000-0000-000000000001',
-              '10000000-0000-0000-0000-00000000000b', 1, 15900, 15900)
+              '10000000-0000-0000-0000-00000000000b', 1, 15900, 15900, '2030-01-01')
       returning id into s;
       if from_state <> 'pending_payment' then
         perform public.activate_subscription(s);
         -- use the only serving, because closing a subscription needs an empty balance
-        perform public.consume_delivery(s, gen_random_uuid(), null);
+        insert into public.deliveries (subscription_id, outlet_id, scheduled_date)
+        values (s, '10000000-0000-0000-0000-00000000000b', '2030-01-01') returning id into d;
+        perform public.consume_delivery(s, d, null);
         if from_state = 'refunded' then
           perform public.change_subscription_status(s, 'refund_pending', 'test', null);
         end if;

@@ -11,10 +11,14 @@ run <<'SQL'
 insert into public.outlets (id, name) values ('10000000-0000-0000-0000-0000000000cc', 'Concurrency Outlet');
 insert into public.customers (id, full_name, mobile) values
   ('20000000-0000-0000-0000-0000000000cc', 'Concurrency Customer', '+919876500000');
-insert into public.subscriptions (id, customer_id, plan_id, outlet_id, total_servings, list_price_paise, price_paid_paise)
+insert into public.subscriptions (id, customer_id, plan_id, outlet_id, total_servings, list_price_paise, price_paid_paise, start_date)
 select '70000000-0000-0000-0000-0000000000cc', '20000000-0000-0000-0000-0000000000cc', id,
-       '10000000-0000-0000-0000-0000000000cc', 2, 31800, 31800
+       '10000000-0000-0000-0000-0000000000cc', 2, 31800, 31800, '2030-01-01'
 from public.plans limit 1;
+insert into public.deliveries (id, subscription_id, outlet_id, scheduled_date)
+select ('80000000-0000-0000-0000-00000000000' || i)::uuid, '70000000-0000-0000-0000-0000000000cc',
+       '10000000-0000-0000-0000-0000000000cc', date '2030-01-01' + i
+from generate_series(1, 3) as i;
 select public.activate_subscription('70000000-0000-0000-0000-0000000000cc');
 SQL
 
