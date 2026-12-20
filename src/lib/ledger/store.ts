@@ -1,7 +1,8 @@
 // Reads and changes the servings ledger in the database. SERVER ONLY: `db` is the admin client.
 // The database enforces the rules (supabase/migrations/0003_subscriptions_ledger.sql), and every
 // change here is safe to repeat. The balance itself is always calculated by balance.ts.
-// Servings are used and given back only by src/lib/deliveries/workflow.ts.
+// Servings are used and given back only by src/lib/deliveries/workflow.ts, and a subscription is started
+// only by a verified payment in src/lib/payments/payments.ts.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
@@ -45,14 +46,6 @@ async function call<T>(db: SupabaseClient, name: string, args: object, result: z
   const { data, error } = await db.rpc(name, args);
   if (error) throw new Error(`${name} failed: ${error.message}`);
   return result.parse(data);
-}
-
-/**
- * Call ONLY after the server has verified the payment (session 1.8), never because the customer
- * returned to the site. Returns false if the subscription had already been activated.
- */
-export function activateSubscription(db: SupabaseClient, subscriptionId: string): Promise<boolean> {
-  return call(db, "activate_subscription", { p_subscription_id: subscriptionId }, z.boolean());
 }
 
 /** Returns false if the subscription already has this status. Illegal steps throw. */

@@ -58,9 +58,9 @@ declare
   n int;
   state text;
 begin
-  execute 'set local role service_role';
   perform public.activate_subscription(sub);
   perform public.activate_subscription('70000000-0000-0000-0000-000000000002');
+  execute 'set local role service_role';
 
   -- only the owner or this outlet's staff: staff B, a customer, nobody
   for bad in select * from (values

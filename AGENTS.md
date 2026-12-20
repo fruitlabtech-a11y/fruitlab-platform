@@ -46,6 +46,7 @@ TypeScript, Next.js (App Router), Tailwind CSS, PostgreSQL on Supabase, Supabase
 - `src/lib/money.ts` integer-paise money helpers
 - `src/lib/ledger/balance.ts` the single balance calculation; `store.ts` reads and changes the ledger in the database
 - `src/lib/subscriptions/purchase.ts` creates a subscription waiting for payment
+- `src/lib/payments/payments.ts` orders, verified gateway messages and refunds; the only way a subscription starts. `provider.ts` is what a gateway must do; `fake.ts` is the pretend one
 - `src/lib/subscriptions/pauses.ts` pauses a subscription for chosen dates, changes or cancels a pause
 - `src/lib/schedule/calendar.ts` delivery days, earliest start and expected end date; `schedule.ts` makes the daily lists
 - `src/lib/deliveries/workflow.ts` marks deliveries prepared, dispatched, delivered, failed or skipped, and undoes mistakes

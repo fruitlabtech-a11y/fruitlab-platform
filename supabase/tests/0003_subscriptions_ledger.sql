@@ -67,11 +67,9 @@ begin
     raise exception 'FAIL: an unpaid subscription used a serving';
   end if;
 
-  execute 'set local role service_role';
   if not public.activate_subscription(sub) then raise exception 'FAIL: first activation did nothing'; end if;
   if public.activate_subscription(sub) then raise exception 'FAIL: second activation ran again'; end if;
   perform public.activate_subscription(other);
-  execute 'reset role';
 
   select sum(quantity) into n from public.subscription_ledger where subscription_id = sub;
   if n <> 24 then raise exception 'FAIL: balance starts at %, expected 24', n; end if;
