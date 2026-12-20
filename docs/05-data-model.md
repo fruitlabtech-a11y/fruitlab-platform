@@ -19,14 +19,18 @@ A starting design for PostgreSQL. It is a guide for the AI tool and the reviewer
 | `outlets` | name, location, contact, operating_hours, active | Puppalaguda, Kompally first |
 | `customers` | full_name, mobile (unique), whatsapp, email, address fields, outlet_id, auth_user_id (nullable), status, registered_at | One profile per mobile number |
 | `staff_users` | auth_user_id, role, outlet_id | Owner, outlet_staff first |
-| `products` | name, category, serving_size, available | Drink, Fruit Bowl, later others |
-| `plans` | product_id, duration_code (weekly, half_monthly, monthly), servings, delivery_days | Configurable |
-| `plan_prices` | plan_id, price_paise, valid_from, valid_to | Versioned; never overwrite |
-| `offers` | name, type, discount_paise or percent, applies_to_plan_ids, valid_from, valid_to, stacking_rule | Payday and new-member offers |
+| `subscription_types` | name, description, active | What a customer subscribes to: Drink, Fruit bowl, later others |
+| `menu_items` | category, name, ingredients, price_paise (walk-in), active | The menu |
+| `subscription_type_items` | subscription_type_id, menu_item_id | Which items belong to a type |
+| `plans` | subscription_type_id, name, duration_code (weekly, half_monthly, monthly), servings, max_item_price_paise (nullable), active | Covers the type's items up to the price ceiling |
+| `plan_prices` | plan_id, price_paise, valid_from | Append-only; the latest price that has started applies |
+| `offers` | name, valid_from, valid_to, month_day_from, month_day_to, new_customers_only, combinable, active | Payday and new-member offers; Indian dates |
+| `offer_plans` | offer_id, plan_id, discount_paise or discount_percent | The discount on each plan |
+| `weekly_selections` | subscription_id, week, items (to be designed) | After session 1.4; closes 8 PM Sunday (P7) |
 | `subscriptions` | customer_id, plan_id, outlet_id, start_date, expected_end_date, total_servings, price_paid_paise, discount_paise, offer_id, status, terms_version, source | Price paid is stored at purchase |
 | `subscription_ledger` | subscription_id, entry_type, quantity, delivery_id (nullable), reason, actor, created_at | Source of truth for balance |
 | `subscription_pauses` | subscription_id, requested_at, start_date, resume_date, delivery_days_paused, reason, approval_status, approved_by | Pause history |
-| `deliveries` | subscription_id, customer_id, outlet_id, scheduled_date, product_id, quantity, status, delivered_at, failure_reason, notes | One row per scheduled delivery |
+| `deliveries` | subscription_id, customer_id, outlet_id, scheduled_date, menu_item_id, quantity, status, delivered_at, failure_reason, notes | One row per scheduled delivery |
 | `delivery_status_history` | delivery_id, from_status, to_status, actor, created_at | Append-only |
 | `payments` | customer_id, subscription_id, gateway_order_id, gateway_payment_id, amount_paise, discount_paise, method, status, created_at | Status values below |
 | `payment_events` | gateway_event_id (unique), event_type, payload, processed_at | Webhook log; prevents double processing |

@@ -52,6 +52,12 @@ jobs:
             echo "Applying $f"
             psql -v ON_ERROR_STOP=1 -q -f "$f"
           done
+      - name: Load the starting data twice (it must be safe to repeat) and check it
+        run: |
+          for i in 1 2; do
+            psql -v ON_ERROR_STOP=1 -q -f supabase/seed/0001_menu_plans_offers.sql
+          done
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/seed_check.sql
       - name: Run access-rule tests
         run: |
           for f in supabase/tests/0*.sql; do

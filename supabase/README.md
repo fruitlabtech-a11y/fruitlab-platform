@@ -3,7 +3,8 @@
 ## Layout
 
 - `migrations/` numbered SQL files, applied in order. Never edit a migration that has run on a shared database; add a new one instead.
-- `tests/` SQL tests. `0*.sql` files are access-rule tests that run inside a transaction and roll back. `ci_stub_auth.sql` is only for plain-Postgres test databases (CI), never for Supabase.
+- `seed/` starting data (menu, plans, prices, offers). Run after the migrations; safe to run twice.
+- `tests/` SQL tests. `seed_check.sql` checks the starting data on an empty database (used by CI). `0*.sql` files are access-rule tests that run inside a transaction and roll back. `ci_stub_auth.sql` is only for plain-Postgres test databases (CI), never for Supabase.
 
 ## Rules for every migration
 
@@ -19,7 +20,7 @@
 | File | Session | Content |
 |---|---|---|
 | 0001_foundation.sql | 1.2 | outlets, staff_users, customers, audit_logs (done, to be reviewed) |
-| 0002_plans_prices_offers.sql | 1.3 | plans, versioned prices, date-ranged offers |
+| 0002_plans_prices_offers.sql | 1.3 | subscription types, menu items, plans, append-only prices, offers (applied to staging 2026-12-20) |
 | 0003_subscriptions_ledger.sql | 1.4 | subscriptions, append-only ledger with one-consumption-per-delivery rule |
 | 0004_deliveries.sql | 1.5 and 1.6 | deliveries, status history, holidays |
 | 0005_pauses.sql | 1.7 | subscription_pauses |

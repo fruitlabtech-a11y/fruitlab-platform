@@ -12,20 +12,23 @@ Session notes. Update at the end of each session (see docs/09-ai-prompt-playbook
 - Supabase security advisor: 2 warnings that `is_owner()` and `staff_outlet_id()` are callable by signed-in users. Intentional (the access rules need them; they only reveal the caller's own role/outlet). Revisit in session 1.14 (option: move them to a non-exposed schema).
 - Note: `next dev` appended a Next.js block to AGENTS.md (not yet committed; decide whether to keep it).
 - Vercel: no project yet.
+- 2026-12-20 (session 1.3, branch session-1-3-plans-prices-offers): wrote 0002_plans_prices_offers.sql, its access tests, the starting data (supabase/seed), and src/lib/pricing (price rules and server lookup). `npm run check` passes locally. CI passes. 0002 and the starting data were applied to staging on 2026-12-20; both access test files and the seed check pass there, and the security advisor shows only the 2 known warnings from 0001.
+- The caller of quotePlan() must work out isNewCustomer and isRenewal on the server; that needs the subscriptions table (session 1.4).
 
 ## Next
 - Owner: reset the `fruitlab-staging` database password in the Supabase dashboard and store it in the password manager; delete the Seoul project.
-- Commit the migration fix and NOTES.md.
-- Session 1.3: plans, prices and offers (0002_plans_prices_offers.sql). Placeholder prices are fine for the prototype.
+- Session 1.3: open a pull request and merge it.
+- service_role has full rights on the 0001 tables on staging, including update, delete and truncate on audit_logs (triggers block update and delete). Check truncate and tighten in the session 1.14 security review.
+- Then session 1.4: subscriptions and the ledger.
 - Complete docs/00-setup-guide.md step 12 checklist.
 - Fill docs/04-policy-decisions.md (P1 to P6 first).
-- Session 1.3: plans, prices and offers (needs real prices).
 
 ## Decisions made (copy to docs/04-policy-decisions.md decision log)
 - 2026-12-13: owner answered P1 to P15; recorded in docs/04-policy-decisions.md (P13 GST still open).
 
 ## Open questions
 - Real subscriber counts per outlet; weekly and half-monthly prices.
-- P7: Sunday cutoff time for the weekly drink choice; what is prepared if no choice is made; can one subscription mix items from several types?
-- P8: can new-member and payday offers combine on a first purchase?
-- The brief lists Drink and Fruit Bowl subscriptions; P7 names four types (Detox, Protein shakes, Smoothies / fruit blends, Oatmeal / chia pudding). Confirm the product list and placeholder prices before session 1.3.
+- P7: weekly choice cutoff decided 2026-12-20 (8 PM Sunday; no choice = repeat last week, Fruit Lab chooses in the first week). Still open: can one subscription mix items from several types; how the first pick works when a subscription starts mid-week.
+- P8: combining offers is a setting (2026-12-20). Open: does it start on or off?
+- Pricing (2026-12-20, see docs/12-menu-reference.md): subscriptions cover items up to a price ceiling. Drink ₹3,816 covers items up to ₹169; Fruit bowl ₹3,576 / ₹3,397. The ₹3,625 new-member price has the same ₹169 ceiling. Weekly / half-monthly placeholders agreed: Drink ₹954 / ₹1,908, Fruit bowl ₹894 / ₹1,788. Still needed (not blocking 1.3): real weekly and half-monthly prices; price of a ₹189 tier (if wanted); Detox item list; whether Oatmeal / chia and Protein shakes are sold as subscriptions now; can subscribers buy add-ons.
+- Payday offer is set up but switched off: discount amount not decided.
