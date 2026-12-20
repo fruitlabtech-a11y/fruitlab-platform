@@ -1,0 +1,64 @@
+import { describe, expect, it } from "vitest";
+import { fakeDb } from "../testing/fake-db";
+import { getCustomer, listPayments } from "./queries";
+
+const at = new Date("2026-12-21T10:00:00+05:30");
+const customer = { id: "c1", full_name: "Demo Person", mobile: "+919000000001", status: "active", outlets: { name: "Kompally" } };
+const payment = { status: "initiated", problem: null, expires_at: "2026-12-21T05:00:00+00:00", paid_at: null };
+const subscription = {
+  id: "s1",
+  status: "active",
+  total_servings: 24,
+  price_paid_paise: 362500,
+  discount_paise: 19100,
+  start_date: "2026-12-22",
+  created_at: "2026-12-21T04:00:00+00:00",
+  plans: { name: "Drink Monthly" },
+  payments: { ...payment, status: "successful", paid_at: "2026-12-21T04:10:00+00:00" },
+  subscription_ledger: [
+    { entry_type: "purchase", quantity: 24 },
+    { entry_type: "delivery_consumed", quantity: -1 },
+  ],
+};
+
+describe("getCustomer", () => {
+  it("shows each subscription with the drinks left from the ledger", async () => {
+    const { db, calls } = fakeDb({ customers: { data: customer }, subscriptions: { data: [subscription] } });
+    const result = await getCustomer(db, "c1", at);
+    expect(result).toMatchObject({ name: "Demo Person", outlet: "Kompally" });
+    expect(result?.subscriptions[0]).toMatchObject({ plan: "Drink Monthly", left: 23, servings: 24, payment: "paid" });
+    expect(calls).toContain('subscriptions.eq("customer_id","c1")');
+  });
+
+  it("returns null for an unknown customer, and fails on a database error", async () => {
+    const unknown = fakeDb({ customers: { data: null }, subscriptions: { data: [] } });
+    await expect(getCustomer(unknown.db, "c1", at)).resolves.toBeNull();
+    const broken = fakeDb({ customers: { data: customer }, subscriptions: { data: null, error: { message: "down" } } });
+    await expect(getCustomer(broken.db, "c1", at)).rejects.toThrow(/down/);
+  });
+});
+
+describe("listPayments", () => {
+  it("shows the state, and the problem of a flagged payment", async () => {
+    const row = {
+      ...payment,
+      id: "p1",
+      customer_id: "c1",
+      amount_paise: 362500,
+      created_at: "2026-12-21T04:00:00+00:00",
+      customers: { full_name: "Demo Person" },
+      subscriptions: { plans: { name: "Drink Monthly" } },
+    };
+    const { db } = fakeDb({
+      payments: {
+        data: [row, { ...row, expires_at: "2026-12-21T04:30:00+00:00" }, { ...row, status: "flagged", problem: "amount_mismatch" }],
+      },
+    });
+    const list = await listPayments(db, at);
+    expect(list.map((p) => [p.state, p.problem])).toEqual([
+      ["waiting", null],
+      ["lapsed", null],
+      ["being_checked", "amount_mismatch"],
+    ]);
+  });
+});

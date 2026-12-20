@@ -94,6 +94,16 @@ const paymentRow = z
   })
   .nullable();
 
+/** One word for where a payment stands. An unpaid order that ran out of time has lapsed. */
+export function paymentState(payment: z.infer<typeof paymentRow>, at: Date) {
+  if (!payment) return "waiting";
+  if (payment.status === "successful") return "paid";
+  if (payment.status === "flagged") return "being_checked";
+  if (payment.status === "refunded") return "refunded";
+  if (at >= new Date(payment.expires_at)) return "lapsed";
+  return payment.status === "failed" ? "failed" : "waiting";
+}
+
 /**
  * What to show a customer who returns to the site. It only reads our own record: coming back is never
  * proof of payment. The caller must check that the subscription belongs to the person.
@@ -105,13 +115,7 @@ export async function verifyPayment(db: SupabaseClient, subscriptionId: string, 
     .eq("subscription_id", subscriptionId)
     .maybeSingle();
   if (error) throw new Error(`Could not read the payment: ${error.message}`);
-  const payment = paymentRow.parse(data);
-  if (!payment) return "waiting";
-  if (payment.status === "successful") return "paid";
-  if (payment.status === "flagged") return "being_checked";
-  if (payment.status === "refunded") return "refunded";
-  if (at >= new Date(payment.expires_at)) return "lapsed";
-  return payment.status === "failed" ? "failed" : "waiting";
+  return paymentState(paymentRow.parse(data), at);
 }
 
 /** Owner only. Starts the subscription of a flagged payment. Returns false if it was already accepted. */

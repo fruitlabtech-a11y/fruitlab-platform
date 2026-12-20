@@ -46,6 +46,54 @@ export function purchaseContext(paidTypeIds: readonly string[], typeId: string) 
   return { isNewCustomer: paidTypeIds.length === 0, isRenewal: paidTypeIds.includes(typeId) };
 }
 
+/** Who is buying, what they paid for before, and the first day deliveries can start. */
+async function readBuyer(db: SupabaseClient, customerId: string, at: Date) {
+  const [customerResult, historyResult] = await Promise.all([
+    db.from("customers").select("status, outlet_id, outlets(daily_cutoff)").eq("id", customerId).maybeSingle(),
+    db
+      .from("subscriptions")
+      .select("plans!inner(subscription_type_id)")
+      .eq("customer_id", customerId)
+      .not("activated_at", "is", null),
+  ]);
+  if (customerResult.error) throw new Error(`Could not read the customer: ${customerResult.error.message}`);
+  if (historyResult.error) {
+    throw new Error(`Could not read earlier subscriptions: ${historyResult.error.message}`);
+  }
+  const customer = customerRow.nullable().parse(customerResult.data);
+  if (!customer || customer.status !== "active" || !customer.outlet_id || !customer.outlets) {
+    throw new CustomerCannotBuyError();
+  }
+  const closedDays = await getClosedDays(db, customer.outlet_id, indianDate(at));
+  return {
+    outletId: customer.outlet_id,
+    paidTypeIds: pastPurchaseRows.parse(historyResult.data).map((row) => row.plans.subscription_type_id),
+    closedDays,
+    earliest: earliestDeliveryDay(at, customer.outlets.daily_cutoff, closedDays),
+  };
+}
+
+/** The plans this customer can buy now, at their own price. Only for showing: buying works it out again. */
+export async function purchaseOptions(db: SupabaseClient, customerId: string, at: Date = new Date()) {
+  const [buyer, plansResult] = await Promise.all([
+    readBuyer(db, customerId, at),
+    db.from("plans").select("id, subscription_type_id").eq("active", true).order("name"),
+  ]);
+  if (plansResult.error) throw new Error(`Could not read the plans: ${plansResult.error.message}`);
+  const plans = z.array(planTypeRow.extend({ id: z.string() })).parse(plansResult.data);
+  const quotes = await Promise.all(
+    plans.map((plan) =>
+      quotePlan(db, { planId: plan.id }, { ...purchaseContext(buyer.paidTypeIds, plan.subscription_type_id), at }).catch(
+        (error: unknown) => {
+          if (error instanceof PlanNotOnSaleError) return null;
+          throw error;
+        },
+      ),
+    ),
+  );
+  return { earliest: buyer.earliest, quotes: quotes.filter((quote) => quote !== null) };
+}
+
 /** The price, discount and offers are saved now and never change afterwards. */
 export async function createSubscription(
   db: SupabaseClient,
@@ -56,32 +104,14 @@ export async function createSubscription(
   const { planId, startDate } = purchaseRequestSchema.parse(request);
   const at = buyer.at ?? new Date();
 
-  const [customerResult, typeResult, historyResult] = await Promise.all([
-    db.from("customers").select("status, outlet_id, outlets(daily_cutoff)").eq("id", buyer.customerId).maybeSingle(),
+  const [{ outletId, paidTypeIds, closedDays, earliest }, typeResult] = await Promise.all([
+    readBuyer(db, buyer.customerId, at),
     db.from("plans").select("subscription_type_id").eq("id", planId).maybeSingle(),
-    db
-      .from("subscriptions")
-      .select("plans!inner(subscription_type_id)")
-      .eq("customer_id", buyer.customerId)
-      .not("activated_at", "is", null),
   ]);
-  if (customerResult.error) throw new Error(`Could not read the customer: ${customerResult.error.message}`);
   if (typeResult.error) throw new Error(`Could not read the plan: ${typeResult.error.message}`);
-  if (historyResult.error) {
-    throw new Error(`Could not read earlier subscriptions: ${historyResult.error.message}`);
-  }
-
-  const customer = customerRow.nullable().parse(customerResult.data);
-  if (!customer || customer.status !== "active" || !customer.outlet_id || !customer.outlets) {
-    throw new CustomerCannotBuyError();
-  }
   if (!typeResult.data) throw new PlanNotOnSaleError();
-
-  const closedDays = await getClosedDays(db, customer.outlet_id, indianDate(at));
-  const earliest = earliestDeliveryDay(at, customer.outlets.daily_cutoff, closedDays);
   if (startDate < earliest || !isDeliveryDay(startDate, closedDays)) throw new InvalidStartDateError(earliest);
 
-  const paidTypeIds = pastPurchaseRows.parse(historyResult.data).map((row) => row.plans.subscription_type_id);
   const context = purchaseContext(paidTypeIds, planTypeRow.parse(typeResult.data).subscription_type_id);
   const quote = await quotePlan(db, { planId }, { ...context, at });
 
@@ -90,7 +120,7 @@ export async function createSubscription(
     id: subscriptionId,
     customer_id: buyer.customerId,
     plan_id: planId,
-    outlet_id: customer.outlet_id,
+    outlet_id: outletId,
     total_servings: quote.servings,
     list_price_paise: quote.listPaise,
     discount_paise: quote.discountPaise,

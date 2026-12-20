@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PlanNotOnSaleError } from "../pricing/quote";
 import { fakeDb } from "../testing/fake-db";
-import { CustomerCannotBuyError, InvalidStartDateError, createSubscription, purchaseContext } from "./purchase";
+import { CustomerCannotBuyError, InvalidStartDateError, createSubscription, purchaseContext, purchaseOptions } from "./purchase";
 
 const CUSTOMER_ID = "a3a5cf0e-2f4b-4f9e-8c57-0f6f3f8f1a01";
 const OUTLET_ID = "a3a5cf0e-2f4b-4f9e-8c57-0f6f3f8f1a02";
@@ -53,6 +53,24 @@ describe("purchaseContext (who counts as new, and what counts as a renewal)", ()
 
   it("a first purchase of another type is neither new nor a renewal", () => {
     expect(purchaseContext([DRINK], FRUIT_BOWL)).toEqual({ isNewCustomer: false, isRenewal: false });
+  });
+});
+
+describe("purchaseOptions", () => {
+  const plan = { data: { id: PLAN_ID, name: "Drink Monthly", servings: 24, subscription_type_id: DRINK } };
+  const plans = [{ data: [{ id: PLAN_ID, subscription_type_id: DRINK }] }, plan];
+
+  it("shows the price this customer would really pay, and the first possible day", async () => {
+    const newMember = await purchaseOptions(setup([], { plans: [...plans] }).db, CUSTOMER_ID, at);
+    expect(newMember.earliest).toBe("2026-12-29");
+    expect(newMember.quotes).toMatchObject([{ planId: PLAN_ID, finalPaise: 362500 }]);
+    const renewal = await purchaseOptions(setup([DRINK], { plans: [...plans] }).db, CUSTOMER_ID, at);
+    expect(renewal.quotes).toMatchObject([{ finalPaise: 381600 }]);
+  });
+
+  it("leaves out a plan that has no price yet", async () => {
+    const { db } = setup([], { plans: [...plans], plan_prices: { data: null } });
+    expect((await purchaseOptions(db, CUSTOMER_ID, at)).quotes).toEqual([]);
   });
 });
 

@@ -1,0 +1,137 @@
+// What the owner's screens show. Reads only. SERVER ONLY: `db` is the admin client.
+// Drinks left always come from balance.ts, and a payment's state from paymentState().
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { z } from "zod";
+import { ledgerRows, servingsLeft } from "../ledger/store";
+import { paymentState } from "../payments/payments";
+
+/** The most rows a list shows. The screen says so when there are more. */
+export const LIST_LIMIT = 500;
+
+const outletRow = z.object({ id: z.string(), name: z.string() });
+const customerRow = z.object({
+  id: z.string(),
+  full_name: z.string(),
+  mobile: z.string(),
+  status: z.string(),
+  outlets: z.object({ name: z.string() }).nullable(),
+});
+const paymentRow = z.object({
+  status: z.enum(["initiated", "failed", "successful", "flagged", "refunded"]),
+  problem: z.string().nullable(),
+  expires_at: z.string(),
+  paid_at: z.string().nullable(),
+});
+const subscriptionRow = z.object({
+  id: z.string(),
+  status: z.string(),
+  total_servings: z.int(),
+  price_paid_paise: z.int(),
+  discount_paise: z.int(),
+  start_date: z.string(),
+  created_at: z.string(),
+  plans: z.object({ name: z.string() }),
+  payments: paymentRow.nullable(),
+  subscription_ledger: ledgerRows,
+});
+const paymentListRow = paymentRow.extend({
+  id: z.string(),
+  customer_id: z.string(),
+  amount_paise: z.int(),
+  created_at: z.string(),
+  customers: z.object({ full_name: z.string() }),
+  subscriptions: z.object({ plans: z.object({ name: z.string() }) }),
+});
+
+type Reply = { data: unknown; error: { message: string } | null };
+
+function read<T>(what: string, { data, error }: Reply, shape: z.ZodType<T>): T {
+  if (error) throw new Error(`Could not read the ${what}: ${error.message}`);
+  return shape.parse(data);
+}
+
+export async function listOutlets(db: SupabaseClient) {
+  return read(
+    "outlets",
+    await db.from("outlets").select("id, name").eq("active", true).order("name"),
+    z.array(outletRow),
+  );
+}
+
+export async function listCustomers(db: SupabaseClient) {
+  const rows = read(
+    "customers",
+    await db.from("customers").select("id, full_name, mobile, status, outlets(name)").order("full_name").limit(LIST_LIMIT),
+    z.array(customerRow),
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.full_name,
+    mobile: row.mobile,
+    status: row.status,
+    outlet: row.outlets?.name ?? "No outlet",
+  }));
+}
+
+/** One customer with all their subscriptions, newest first. Null if there is no such customer. */
+export async function getCustomer(db: SupabaseClient, customerId: string, at: Date = new Date()) {
+  const [customerReply, subscriptionsReply] = await Promise.all([
+    db.from("customers").select("id, full_name, mobile, status, outlets(name)").eq("id", customerId).maybeSingle(),
+    db
+      .from("subscriptions")
+      .select(
+        "id, status, total_servings, price_paid_paise, discount_paise, start_date, created_at, plans(name), " +
+          "payments(status, problem, expires_at, paid_at), subscription_ledger(entry_type, quantity)",
+      )
+      .eq("customer_id", customerId)
+      .order("created_at", { ascending: false }),
+  ]);
+  const customer = read("customer", customerReply, customerRow.nullable());
+  if (!customer) return null;
+  return {
+    id: customer.id,
+    name: customer.full_name,
+    mobile: customer.mobile,
+    status: customer.status,
+    outlet: customer.outlets?.name ?? "No outlet",
+    subscriptions: read("subscriptions", subscriptionsReply, z.array(subscriptionRow)).map((row) => ({
+      id: row.id,
+      plan: row.plans.name,
+      status: row.status,
+      servings: row.total_servings,
+      left: servingsLeft(row.subscription_ledger),
+      pricePaise: row.price_paid_paise,
+      discountPaise: row.discount_paise,
+      startDate: row.start_date,
+      payment: paymentState(row.payments, at),
+      problem: row.payments?.problem ?? null,
+    })),
+  };
+}
+
+/** The latest orders first. */
+export async function listPayments(db: SupabaseClient, at: Date = new Date()) {
+  const rows = read(
+    "payments",
+    await db
+      .from("payments")
+      .select(
+        "id, customer_id, amount_paise, status, problem, expires_at, paid_at, created_at, " +
+          "customers(full_name), subscriptions(plans(name))",
+      )
+      .order("created_at", { ascending: false })
+      .limit(LIST_LIMIT),
+    z.array(paymentListRow),
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    customerId: row.customer_id,
+    customer: row.customers.full_name,
+    plan: row.subscriptions.plans.name,
+    amountPaise: row.amount_paise,
+    state: paymentState(row, at),
+    problem: row.problem,
+    when: row.paid_at ?? row.created_at,
+  }));
+}

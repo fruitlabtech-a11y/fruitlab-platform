@@ -2,14 +2,21 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-type Result = { data: unknown; error?: { message: string } | null };
+type Result = { data: unknown; error?: { message: string; code?: string } | null };
 
-/** Returns fixed results per table or function name, and records every call made. */
-export function fakeDb(results: Record<string, Result>) {
+/**
+ * Returns fixed results per table or function name, and records every call made. A list of results is
+ * used up in order; the last one repeats.
+ */
+export function fakeDb(results: Record<string, Result | Result[]>) {
   const calls: string[] = [];
   const record = (name: string, args: unknown[]) =>
     calls.push(`${name}(${args.map((a) => JSON.stringify(a)).join(",")})`);
-  const resultFor = (name: string) => ({ error: null, ...(results[name] ?? { data: null }) });
+  const resultFor = (name: string) => {
+    const result = results[name];
+    const next = Array.isArray(result) ? (result.length > 1 ? result.shift() : result[0]) : result;
+    return { error: null, ...(next ?? { data: null }) };
+  };
 
   const from = (table: string) => {
     const query: Record<string, unknown> = {

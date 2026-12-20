@@ -3,7 +3,7 @@
 ## Layout
 
 - `migrations/` numbered SQL files, applied in order. Never edit a migration that has run on a shared database; add a new one instead.
-- `seed/` starting data (menu, plans, prices, offers). Run after the migrations; safe to run twice.
+- `seed/` starting data (menu, plans, prices, offers). Run after the migrations; safe to run twice. `demo_data.sql` is practice data (two outlets, 20 made-up customers) for local and staging ONLY; it refuses to run unless switched on, and never next to other customers.
 - `tests/` SQL tests. `seed_check.sql` checks the starting data on an empty database (used by CI). `0*.sql` files are access-rule tests that run inside a transaction and roll back. `ci_stub_auth.sql` is only for plain-Postgres test databases (CI), never for Supabase.
 
 ## Rules for every migration
