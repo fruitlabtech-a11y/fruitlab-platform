@@ -64,3 +64,5 @@ jobs:
             echo "Running $f"
             psql -v ON_ERROR_STOP=1 -f "$f"
           done
+      - name: Test two people confirming at the same moment
+        run: bash supabase/tests/concurrent_deliveries.sh

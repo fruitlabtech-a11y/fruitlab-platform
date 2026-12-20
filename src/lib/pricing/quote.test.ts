@@ -1,5 +1,5 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
+import { fakeDb } from "../testing/fake-db";
 import { PlanNotOnSaleError, quotePlan } from "./quote";
 
 const PLAN_ID = "5f0c2f0e-6a53-4c0e-9d0b-0a4c1c7f3a11";
@@ -20,25 +20,6 @@ const offerRow = {
     combinable: false,
   },
 };
-
-/** Stand-in for the database: returns fixed rows per table and records the filters used. */
-function fakeDb(rows: Record<string, { data: unknown; error?: { message: string } | null }>) {
-  const filters: string[] = [];
-  const from = (table: string) => {
-    const result = { error: null, ...(rows[table] ?? { data: null }) };
-    const query: Record<string, unknown> = {
-      then: (resolve: (value: unknown) => unknown) => Promise.resolve(result).then(resolve),
-    };
-    for (const method of ["select", "eq", "lte", "order", "limit", "maybeSingle"]) {
-      query[method] = (...args: unknown[]) => {
-        filters.push(`${table}.${method}(${args.map((a) => JSON.stringify(a)).join(",")})`);
-        return query;
-      };
-    }
-    return query;
-  };
-  return { db: { from } as unknown as SupabaseClient, filters };
-}
 
 const onSale = {
   plans: { data: plan },
@@ -68,13 +49,13 @@ describe("quotePlan", () => {
   });
 
   it("asks only for plans on sale, prices already started and active offers", async () => {
-    const { db, filters } = fakeDb(onSale);
+    const { db, calls } = fakeDb(onSale);
     await quotePlan(db, { planId: PLAN_ID }, firstPurchase);
-    expect(filters).toContain('plans.eq("active",true)');
-    expect(filters).toContain('plans.eq("subscription_types.active",true)');
-    expect(filters).toContain(`plan_prices.lte("valid_from",${JSON.stringify(at.toISOString())})`);
-    expect(filters).toContain('plan_prices.order("valid_from",{"ascending":false})');
-    expect(filters).toContain('offer_plans.eq("offers.active",true)');
+    expect(calls).toContain('plans.eq("active",true)');
+    expect(calls).toContain('plans.eq("subscription_types.active",true)');
+    expect(calls).toContain(`plan_prices.lte("valid_from",${JSON.stringify(at.toISOString())})`);
+    expect(calls).toContain('plan_prices.order("valid_from",{"ascending":false})');
+    expect(calls).toContain('offer_plans.eq("offers.active",true)');
   });
 
   it("refuses a plan that is not on sale or has no price yet", async () => {

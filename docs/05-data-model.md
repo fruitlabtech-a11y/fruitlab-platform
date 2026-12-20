@@ -27,8 +27,8 @@ A starting design for PostgreSQL. It is a guide for the AI tool and the reviewer
 | `offers` | name, valid_from, valid_to, month_day_from, month_day_to, new_customers_only, combinable, active | Payday and new-member offers; Indian dates |
 | `offer_plans` | offer_id, plan_id, discount_paise or discount_percent | The discount on each plan |
 | `weekly_selections` | subscription_id, week, items (to be designed) | After session 1.4; closes 8 PM Sunday (P7) |
-| `subscriptions` | customer_id, plan_id, outlet_id, start_date, expected_end_date, total_servings, price_paid_paise, discount_paise, offer_id, status, terms_version, source | Price paid is stored at purchase |
-| `subscription_ledger` | subscription_id, entry_type, quantity, delivery_id (nullable), reason, actor, created_at | Source of truth for balance |
+| `subscriptions` | customer_id, plan_id, outlet_id, status, total_servings, list_price_paise, discount_paise, price_paid_paise, applied_offer_ids, source, activated_at | Fixed at purchase; only the status can change. Later: start and end dates (1.5), terms_version (checkout), imported source (1.12) |
+| `subscription_ledger` | subscription_id, entry_type, quantity, delivery_id (nullable), reason, actor_auth_user_id, created_at | Source of truth for balance; written only by the database functions in 0003 |
 | `subscription_pauses` | subscription_id, requested_at, start_date, resume_date, delivery_days_paused, reason, approval_status, approved_by | Pause history |
 | `deliveries` | subscription_id, customer_id, outlet_id, scheduled_date, menu_item_id, quantity, status, delivered_at, failure_reason, notes | One row per scheduled delivery |
 | `delivery_status_history` | delivery_id, from_status, to_status, actor, created_at | Append-only |

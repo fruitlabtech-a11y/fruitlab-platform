@@ -21,7 +21,7 @@
 |---|---|---|
 | 0001_foundation.sql | 1.2 | outlets, staff_users, customers, audit_logs (done, to be reviewed) |
 | 0002_plans_prices_offers.sql | 1.3 | subscription types, menu items, plans, append-only prices, offers (applied to staging 2026-12-20) |
-| 0003_subscriptions_ledger.sql | 1.4 | subscriptions, append-only ledger with one-consumption-per-delivery rule |
+| 0003_subscriptions_ledger.sql | 1.4 | subscriptions, append-only ledger with one-consumption-per-delivery rule, status steps (applied to staging 2026-12-20) |
 | 0004_deliveries.sql | 1.5 and 1.6 | deliveries, status history, holidays |
 | 0005_pauses.sql | 1.7 | subscription_pauses |
 | 0006_payments.sql | 1.8 | payments, payment_events (unique event id), refunds |

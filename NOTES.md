@@ -13,13 +13,16 @@ Session notes. Update at the end of each session (see docs/09-ai-prompt-playbook
 - Note: `next dev` appended a Next.js block to AGENTS.md (not yet committed; decide whether to keep it).
 - Vercel: no project yet.
 - 2026-12-20 (session 1.3, branch session-1-3-plans-prices-offers): wrote 0002_plans_prices_offers.sql, its access tests, the starting data (supabase/seed), and src/lib/pricing (price rules and server lookup). `npm run check` passes locally. CI passes. 0002 and the starting data were applied to staging on 2026-12-20; both access test files and the seed check pass there, and the security advisor shows only the 2 known warnings from 0001.
-- The caller of quotePlan() must work out isNewCustomer and isRenewal on the server; that needs the subscriptions table (session 1.4).
+- 2026-12-20: session 1.3 merged to main (pull request 2).
+- 2026-12-20 (session 1.4, branch session-1-4-subscriptions-ledger): wrote 0003_subscriptions_ledger.sql, its tests, a simultaneous-confirmation test (CI only), src/lib/ledger/store.ts and src/lib/subscriptions/purchase.ts. `npm run check` passes locally. CI passes. 0003 was applied to staging on 2026-12-20; its tests pass there, nothing was left behind, and the security advisor shows only the 2 known warnings from 0001.
 
 ## Next
 - Owner: reset the `fruitlab-staging` database password in the Supabase dashboard and store it in the password manager; delete the Seoul project.
-- Session 1.3: open a pull request and merge it.
 - service_role has full rights on the 0001 tables on staging, including update, delete and truncate on audit_logs (triggers block update and delete). Check truncate and tighten in the session 1.14 security review.
-- Then session 1.4: subscriptions and the ledger.
+- Session 1.4: open a pull request and merge it.
+- Session 1.5: add start and end dates and the deliveries table; link subscription_ledger.delivery_id to it.
+- Session 1.6: decide how to correct a wrongly confirmed LAST delivery. A completed subscription cannot reopen, so do not complete it automatically until this is settled.
+- Session 1.8: two unpaid subscriptions can both hold the new-member price; check again before payment.
 - Complete docs/00-setup-guide.md step 12 checklist.
 - Fill docs/04-policy-decisions.md (P1 to P6 first).
 
