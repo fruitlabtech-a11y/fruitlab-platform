@@ -3,7 +3,13 @@
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { indianDate } from "../pricing/price";
 import { PlanNotOnSaleError, quotePlan, quoteRequestSchema, type PlanQuote } from "../pricing/quote";
+import { earliestDeliveryDay, isDeliveryDay } from "../schedule/calendar";
+import { getClosedDays } from "../schedule/schedule";
+
+/** Everything the browser may send. Extra fields, such as an amount, are rejected. */
+const purchaseRequestSchema = quoteRequestSchema.extend({ startDate: z.iso.date() });
 
 /** Facts from the signed-in session, never from the browser's request. */
 export interface Buyer {
@@ -18,7 +24,17 @@ export class CustomerCannotBuyError extends Error {
   }
 }
 
-const customerRow = z.object({ status: z.string(), outlet_id: z.string().nullable() });
+export class InvalidStartDateError extends Error {
+  constructor(readonly earliest: string) {
+    super(`Deliveries cannot start on this day; the earliest day is ${earliest}`);
+  }
+}
+
+const customerRow = z.object({
+  status: z.string(),
+  outlet_id: z.string().nullable(),
+  outlets: z.object({ daily_cutoff: z.string() }).nullable(),
+});
 const planTypeRow = z.object({ subscription_type_id: z.string() });
 const pastPurchaseRows = z.array(z.object({ plans: planTypeRow }));
 
@@ -37,10 +53,11 @@ export async function createSubscription(
   request: unknown,
   newId: () => string = randomUUID,
 ): Promise<{ subscriptionId: string; quote: PlanQuote }> {
-  const { planId } = quoteRequestSchema.parse(request);
+  const { planId, startDate } = purchaseRequestSchema.parse(request);
+  const at = buyer.at ?? new Date();
 
   const [customerResult, typeResult, historyResult] = await Promise.all([
-    db.from("customers").select("status, outlet_id").eq("id", buyer.customerId).maybeSingle(),
+    db.from("customers").select("status, outlet_id, outlets(daily_cutoff)").eq("id", buyer.customerId).maybeSingle(),
     db.from("plans").select("subscription_type_id").eq("id", planId).maybeSingle(),
     db
       .from("subscriptions")
@@ -55,12 +72,18 @@ export async function createSubscription(
   }
 
   const customer = customerRow.nullable().parse(customerResult.data);
-  if (!customer || customer.status !== "active" || !customer.outlet_id) throw new CustomerCannotBuyError();
+  if (!customer || customer.status !== "active" || !customer.outlet_id || !customer.outlets) {
+    throw new CustomerCannotBuyError();
+  }
   if (!typeResult.data) throw new PlanNotOnSaleError();
+
+  const closedDays = await getClosedDays(db, customer.outlet_id, indianDate(at));
+  const earliest = earliestDeliveryDay(at, customer.outlets.daily_cutoff, closedDays);
+  if (startDate < earliest || !isDeliveryDay(startDate, closedDays)) throw new InvalidStartDateError(earliest);
 
   const paidTypeIds = pastPurchaseRows.parse(historyResult.data).map((row) => row.plans.subscription_type_id);
   const context = purchaseContext(paidTypeIds, planTypeRow.parse(typeResult.data).subscription_type_id);
-  const quote = await quotePlan(db, { planId }, { ...context, at: buyer.at });
+  const quote = await quotePlan(db, { planId }, { ...context, at });
 
   const subscriptionId = newId();
   const { error } = await db.from("subscriptions").insert({
@@ -74,6 +97,7 @@ export async function createSubscription(
     price_paid_paise: quote.finalPaise,
     applied_offer_ids: quote.appliedOfferIds,
     source: buyer.source,
+    start_date: startDate,
   });
   if (error) throw new Error(`Could not save the subscription: ${error.message}`);
   return { subscriptionId, quote };

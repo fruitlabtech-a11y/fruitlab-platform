@@ -16,7 +16,7 @@ A starting design for PostgreSQL. It is a guide for the AI tool and the reviewer
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `outlets` | name, location, contact, operating_hours, active | Puppalaguda, Kompally first |
+| `outlets` | name, location, contact, operating_hours, daily_cutoff (8 PM), active | Puppalaguda, Kompally first |
 | `customers` | full_name, mobile (unique), whatsapp, email, address fields, outlet_id, auth_user_id (nullable), status, registered_at | One profile per mobile number |
 | `staff_users` | auth_user_id, role, outlet_id | Owner, outlet_staff first |
 | `subscription_types` | name, description, active | What a customer subscribes to: Drink, Fruit bowl, later others |
@@ -27,15 +27,15 @@ A starting design for PostgreSQL. It is a guide for the AI tool and the reviewer
 | `offers` | name, valid_from, valid_to, month_day_from, month_day_to, new_customers_only, combinable, active | Payday and new-member offers; Indian dates |
 | `offer_plans` | offer_id, plan_id, discount_paise or discount_percent | The discount on each plan |
 | `weekly_selections` | subscription_id, week, items (to be designed) | After session 1.4; closes 8 PM Sunday (P7) |
-| `subscriptions` | customer_id, plan_id, outlet_id, status, total_servings, list_price_paise, discount_paise, price_paid_paise, applied_offer_ids, source, activated_at | Fixed at purchase; only the status can change. Later: start and end dates (1.5), terms_version (checkout), imported source (1.12) |
+| `subscriptions` | customer_id, plan_id, outlet_id, status, total_servings, list_price_paise, discount_paise, price_paid_paise, applied_offer_ids, source, activated_at, start_date | Fixed at purchase; only the status can change. The expected end date is worked out each time, not stored. Later: terms_version (checkout), imported source (1.12) |
 | `subscription_ledger` | subscription_id, entry_type, quantity, delivery_id (nullable), reason, actor_auth_user_id, created_at | Source of truth for balance; written only by the database functions in 0003 |
 | `subscription_pauses` | subscription_id, requested_at, start_date, resume_date, delivery_days_paused, reason, approval_status, approved_by | Pause history |
-| `deliveries` | subscription_id, customer_id, outlet_id, scheduled_date, menu_item_id, quantity, status, delivered_at, failure_reason, notes | One row per scheduled delivery |
+| `deliveries` | subscription_id, outlet_id, scheduled_date, menu_item_id (empty until the weekly choice), status, status_reason | One serving per subscription per day. Later: delivered_at, failure reason, notes (1.6) |
 | `delivery_status_history` | delivery_id, from_status, to_status, actor, created_at | Append-only |
 | `payments` | customer_id, subscription_id, gateway_order_id, gateway_payment_id, amount_paise, discount_paise, method, status, created_at | Status values below |
 | `payment_events` | gateway_event_id (unique), event_type, payload, processed_at | Webhook log; prevents double processing |
 | `refunds` | payment_id, amount_paise, reason, status, gateway_refund_id | Linked to payments |
-| `holidays` | outlet_id (nullable), date, reason | Closure days |
+| `holidays` | outlet_id (nullable = all outlets), holiday_date, reason | Closed days; added through close_day() |
 | `notifications` | customer_id, channel, template, status, provider_message_id, sent_at | Communication history |
 | `consents` | customer_id, type, granted, version, created_at | Marketing and terms |
 | `audit_logs` | actor, action, entity, entity_id, before, after, created_at | No sensitive data in payloads |

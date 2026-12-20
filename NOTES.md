@@ -15,12 +15,16 @@ Session notes. Update at the end of each session (see docs/09-ai-prompt-playbook
 - 2026-12-20 (session 1.3, branch session-1-3-plans-prices-offers): wrote 0002_plans_prices_offers.sql, its access tests, the starting data (supabase/seed), and src/lib/pricing (price rules and server lookup). `npm run check` passes locally. CI passes. 0002 and the starting data were applied to staging on 2026-12-20; both access test files and the seed check pass there, and the security advisor shows only the 2 known warnings from 0001.
 - 2026-12-20: session 1.3 merged to main (pull request 2).
 - 2026-12-20 (session 1.4, branch session-1-4-subscriptions-ledger): wrote 0003_subscriptions_ledger.sql, its tests, a simultaneous-confirmation test (CI only), src/lib/ledger/store.ts and src/lib/subscriptions/purchase.ts. `npm run check` passes locally. CI passes. 0003 was applied to staging on 2026-12-20; its tests pass there, nothing was left behind, and the security advisor shows only the 2 known warnings from 0001.
+- 2026-12-20: session 1.4 merged to main (pull request 3).
+- 2026-12-20 (session 1.5, branch session-1-5-delivery-schedule): wrote 0004_delivery_schedule.sql (closed days, start date, cutoff setting, deliveries, generate_deliveries, close_day), its tests, and src/lib/schedule. A ledger entry must now point to a real delivery of the same subscription, so the 0003 tests create deliveries. `npm run check` passes locally. The SQL has NOT run anywhere yet; not applied to staging.
 
 ## Next
 - Owner: reset the `fruitlab-staging` database password in the Supabase dashboard and store it in the password manager; delete the Seoul project.
 - service_role has full rights on the 0001 tables on staging, including update, delete and truncate on audit_logs (triggers block update and delete). Check truncate and tighten in the session 1.14 security review.
-- Session 1.4: open a pull request and merge it.
-- Session 1.5: add start and end dates and the deliveries table; link subscription_ledger.delivery_id to it.
+- Session 1.5: push so CI runs the SQL; then, with owner approval, apply 0004 to staging and run the updated 0003 and the 0004 tests there.
+- Session 1.5 left for later: the automatic nightly run of the lists (a database job after the cutoff); reopening a day closed by mistake (admin screen, 1.9).
+- The nested database reads in src/lib/schedule/schedule.ts and src/lib/subscriptions/purchase.ts are tested only with a stand-in; try them against staging when the first screen uses them.
+- Session 1.6: marking a delivery failed or skipped frees its serving for a later day; add delivery_status_history.
 - Session 1.6: decide how to correct a wrongly confirmed LAST delivery. A completed subscription cannot reopen, so do not complete it automatically until this is settled.
 - Session 1.8: two unpaid subscriptions can both hold the new-member price; check again before payment.
 - Complete docs/00-setup-guide.md step 12 checklist.
