@@ -30,8 +30,8 @@ A starting design for PostgreSQL. It is a guide for the AI tool and the reviewer
 | `subscriptions` | customer_id, plan_id, outlet_id, status, total_servings, list_price_paise, discount_paise, price_paid_paise, applied_offer_ids, source, activated_at, start_date | Fixed at purchase; only the status can change. The expected end date is worked out each time, not stored. Later: terms_version (checkout), imported source (1.12) |
 | `subscription_ledger` | subscription_id, entry_type, quantity, delivery_id (nullable), reason, actor_auth_user_id, created_at | Source of truth for balance; written only by the database functions in 0003 |
 | `subscription_pauses` | subscription_id, requested_at, start_date, resume_date, delivery_days_paused, reason, approval_status, approved_by | Pause history |
-| `deliveries` | subscription_id, outlet_id, scheduled_date, menu_item_id (empty until the weekly choice), status, status_reason | One serving per subscription per day. Later: delivered_at, failure reason, notes (1.6) |
-| `delivery_status_history` | delivery_id, from_status, to_status, actor, created_at | Append-only |
+| `deliveries` | subscription_id, outlet_id, scheduled_date, menu_item_id (empty until the weekly choice), status, reason_code, status_reason (internal note), delivered_at | One serving per subscription per day. Changed only by `update_delivery`, `undo_delivery` and `close_day` (0004, 0005) |
+| `delivery_status_history` | delivery_id, from_status, to_status, reason_code, note, actor_auth_user_id, created_at | Append-only; visible to the owner and the outlet's staff |
 | `payments` | customer_id, subscription_id, gateway_order_id, gateway_payment_id, amount_paise, discount_paise, method, status, created_at | Status values below |
 | `payment_events` | gateway_event_id (unique), event_type, payload, processed_at | Webhook log; prevents double processing |
 | `refunds` | payment_id, amount_paise, reason, status, gateway_refund_id | Linked to payments |

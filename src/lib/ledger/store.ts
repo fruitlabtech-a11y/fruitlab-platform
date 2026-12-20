@@ -1,6 +1,7 @@
 // Reads and changes the servings ledger in the database. SERVER ONLY: `db` is the admin client.
 // The database enforces the rules (supabase/migrations/0003_subscriptions_ledger.sql), and every
 // change here is safe to repeat. The balance itself is always calculated by balance.ts.
+// Servings are used and given back only by src/lib/deliveries/workflow.ts.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
@@ -67,36 +68,5 @@ export function changeSubscriptionStatus(
     "change_subscription_status",
     { p_subscription_id: subscriptionId, p_to: to, p_reason: reason, p_actor: actor },
     z.boolean(),
-  );
-}
-
-/** Uses one serving. Only the delivery-confirmation code (session 1.6) may call this. */
-export function consumeDelivery(
-  db: SupabaseClient,
-  subscriptionId: string,
-  deliveryId: string,
-  actor: string | null,
-): Promise<"consumed" | "already_consumed" | "no_balance"> {
-  return call(
-    db,
-    "consume_delivery",
-    { p_subscription_id: subscriptionId, p_delivery_id: deliveryId, p_actor: actor },
-    z.enum(["consumed", "already_consumed", "no_balance"]),
-  );
-}
-
-/** Gives back the serving of a delivery confirmed by mistake. Needs a person and a reason. */
-export function reverseDelivery(
-  db: SupabaseClient,
-  subscriptionId: string,
-  deliveryId: string,
-  actor: string,
-  reason: string,
-): Promise<"reversed" | "already_reversed" | "not_consumed"> {
-  return call(
-    db,
-    "reverse_delivery",
-    { p_subscription_id: subscriptionId, p_delivery_id: deliveryId, p_reason: reason, p_actor: actor },
-    z.enum(["reversed", "already_reversed", "not_consumed"]),
   );
 }

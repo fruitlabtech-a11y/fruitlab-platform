@@ -44,7 +44,8 @@ select '70000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-00000000
 from generate_series(1, 30) as i;
 
 -- ---------------------------------------------------------------------------
--- Balance, repeats and corrections, as the server
+-- Balance, repeats and corrections. Servings are used only through update_delivery (tested in 0005),
+-- so the inner functions are tested here as the database owner.
 -- ---------------------------------------------------------------------------
 do $$
 declare
@@ -56,7 +57,6 @@ declare
   n int;
   r text;
 begin
-  execute 'set local role service_role';
   ds := array(select id from public.deliveries where subscription_id = sub order by scheduled_date);
   first_delivery := ds[1];
 
@@ -67,9 +67,11 @@ begin
     raise exception 'FAIL: an unpaid subscription used a serving';
   end if;
 
+  execute 'set local role service_role';
   if not public.activate_subscription(sub) then raise exception 'FAIL: first activation did nothing'; end if;
   if public.activate_subscription(sub) then raise exception 'FAIL: second activation ran again'; end if;
   perform public.activate_subscription(other);
+  execute 'reset role';
 
   select sum(quantity) into n from public.subscription_ledger where subscription_id = sub;
   if n <> 24 then raise exception 'FAIL: balance starts at %, expected 24', n; end if;
@@ -137,6 +139,7 @@ begin
   end if;
 
   -- the server cannot go around the functions
+  execute 'set local role service_role';
   begin
     insert into public.subscription_ledger (subscription_id, entry_type, quantity) values (other, 'forfeit', -1);
     raise exception 'FAIL: server wrote the ledger directly';
@@ -206,7 +209,7 @@ declare
   states constant text[] := array['pending_payment', 'active', 'paused', 'completed', 'expired',
                                   'cancelled', 'refund_pending', 'refunded'];
   allowed constant text[] := array['active>paused', 'active>completed', 'active>expired', 'active>cancelled',
-                                   'active>refund_pending', 'paused>active', 'cancelled>refund_pending',
+                                   'active>refund_pending', 'paused>active', 'paused>completed', 'cancelled>refund_pending',
                                    'refund_pending>refunded'];
   from_state text;
   to_state text;
