@@ -26,6 +26,7 @@ Session notes. Update at the end of each session (see docs/09-ai-prompt-playbook
 
 ## Open questions
 - Real subscriber counts per outlet; weekly and half-monthly prices.
-- P7: Sunday cutoff time for the weekly drink choice; what is prepared if no choice is made; can one subscription mix items from several types?
-- P8: can new-member and payday offers combine on a first purchase?
-- The brief lists Drink and Fruit Bowl subscriptions; P7 names four types (Detox, Protein shakes, Smoothies / fruit blends, Oatmeal / chia pudding). Confirm the product list and placeholder prices before session 1.3.
+- P7: weekly choice cutoff decided 2026-12-20 (8 PM Sunday; no choice = repeat last week, Fruit Lab chooses in the first week). Still open: can one subscription mix items from several types; how the first pick works when a subscription starts mid-week.
+- P8: combining offers is a setting (2026-12-20). Open: does it start on or off?
+- Pricing (2026-12-20, see docs/12-menu-reference.md): subscriptions cover items up to a price ceiling. Drink ₹3,816 covers items up to ₹169; Fruit bowl ₹3,576 / ₹3,397. The ₹3,625 new-member price has the same ₹169 ceiling. Weekly / half-monthly placeholders agreed: Drink ₹954 / ₹1,908, Fruit bowl ₹894 / ₹1,788. Still needed (not blocking 1.3): real weekly and half-monthly prices; price of a ₹189 tier (if wanted); Detox item list; whether Oatmeal / chia and Protein shakes are sold as subscriptions now; can subscribers buy add-ons.
+- Session 1.3 design: docs/05-data-model.md links a plan to one product; it needs subscription types, menu items, a price ceiling / item list per plan, and weekly selections.

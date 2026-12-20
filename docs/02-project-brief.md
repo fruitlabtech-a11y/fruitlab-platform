@@ -32,7 +32,7 @@ Delivery days: Monday to Saturday.
 | Drink Subscription | ₹3,816 | ₹3,625 |
 | Fruit Bowl Subscription | ₹3,576 | ₹3,397 |
 
-Weekly and half-monthly prices are still to be supplied. Payday offers run between the 26th and 5th of each month (salary period). Party orders are a profitable line that needs its own simple flow (later phase).
+**Update 2026-12-20 (owner):** both prices in the table above are current. A subscription covers menu items up to a price ceiling: the ₹3,816 Drink Subscription covers items priced ₹169 or less. The ₹3,625 new-member price has the same ₹169 ceiling (confirmed). Items above ₹169 are not covered today; a higher tier (for example ₹189) can be added later. Prices, ceilings and discounts must all be settings. This supersedes the ₹169-a-serving price (₹4,056 monthly) given on 2026-12-13. Placeholder prices for the prototype (owner agreed 2026-12-20, real prices to follow): Drink weekly ₹954, half-monthly ₹1,908; Fruit bowl weekly ₹894, half-monthly ₹1,788. Menu items are listed in `12-menu-reference.md`. Payday offers run between the 26th and 5th of each month (salary period). Party orders are a profitable line that needs its own simple flow (later phase).
 
 Statuses: Pending Payment, Active, Paused, Completed, Expired, Cancelled, Refund Pending, Refunded.
 
