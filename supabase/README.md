@@ -25,7 +25,7 @@
 | 0004_delivery_schedule.sql | 1.5 | closed days, start dates, daily delivery lists (written, to be applied to staging) |
 | 0005_delivery_workflow.sql | 1.6 | delivery steps and status history |
 | 0006_pauses.sql | 1.7 | subscription_pauses |
-| 0006_payments.sql | 1.8 | payments, payment_events (unique event id), refunds |
+| 0007_payments.sql | 1.8 | payments, payment_events (unique event id), refunds |
 
 ## Running the tests locally
 
