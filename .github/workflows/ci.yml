@@ -58,6 +58,10 @@ jobs:
             psql -v ON_ERROR_STOP=1 -q -f supabase/seed/0001_menu_plans_offers.sql
           done
           psql -v ON_ERROR_STOP=1 -f supabase/tests/seed_check.sql
+      - name: Test the practice data in a copy of the database
+        run: |
+          createdb -T postgres demo
+          PGDATABASE=demo bash supabase/tests/demo_data_check.sh
       - name: Run access-rule tests
         run: |
           for f in supabase/tests/0*.sql; do
