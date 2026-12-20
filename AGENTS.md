@@ -54,6 +54,7 @@ TypeScript, Next.js (App Router), Tailwind CSS, PostgreSQL on Supabase, Supabase
 - `src/lib/pricing/price.ts` the single place that applies offers; `quote.ts` looks up the price on the server
 - `src/app/admin/` the owner's screens; every page and action starts with `requireOwner()` from `src/lib/auth/session.ts` (a test checks this)
 - `src/lib/admin/queries.ts` what those screens show; `src/lib/customers/customers.ts` adds a customer
+- `src/lib/rule-error.ts` refusals by our own database rules, whose message may be shown on a screen
 - `src/lib/payments/simulate.ts` the pretend Paid and Failed buttons
 - `src/lib/env.ts` validated server settings
 - `supabase/migrations/` numbered database changes; `supabase/tests/` access-rule tests

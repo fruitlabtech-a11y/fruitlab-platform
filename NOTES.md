@@ -26,21 +26,22 @@ Session notes. Update at the end of each session (see docs/09-ai-prompt-playbook
 - 2026-12-20: session 1.8 merged to main (pull request 7).
 - 2026-12-20 (session 1.9 part 1, branch session-1-9a-dashboard): owner login (email and password, new package @supabase/ssr 0.12.7), customers, new subscription, payments, and the pretend Paid and Failed buttons. No migration. `npm run check` passes. The screens were tried on this computer against a stand-in with made-up data, and on 2026-12-20 the owner logged in against staging (other screens still to be tried there). CI passes. demo_data.sql was loaded on staging on 2026-12-20 (it cannot be deleted there, because payments and the ledger are permanent).
 - 2026-12-20 (session 1.9, plans and prices, branch session-1-9b-plans, built on part 1's branch, added at the owner's request before part 2): a screen to create subscription groups, choose their menu items, add plans, set a price from now or a later day, and stop or restart selling. No migration, no new package. `npm run check` passes. Reading was tried on staging; saving only against a stand-in on this computer, so saving on staging is still to be tried. Not built: changing a plan's name, length, servings or item limit; removing a scheduled price (set the old price again for that day instead); menu items; offers (session 2.6). New plans get no offers, so the new-member discount does not apply to them yet.
+- 2026-12-20 (session 1.9 part 2, branch session-1-9c-deliveries): screens for deliveries (make the list, steps, problems, undo), pauses on the customer page with the expected last delivery, and closed days (close and reopen). New migration 0008_reopen_day.sql, not applied to staging yet and not yet run in CI. `npm run check` passes. The screens were tried only against a stand-in on this computer.
 
 ## Next
 - Owner: reset the `fruitlab-staging` database password in the Supabase dashboard and store it in the password manager; delete the Seoul project.
 - service_role has full rights on the 0001 tables on staging, including update, delete and truncate on audit_logs (triggers block update and delete). Check truncate and tighten in the session 1.14 security review.
-- Session 1.9 part 1: the owner login is linked on staging and works. Try every screen there, then open the pull request. The app starts with `npm run dev` (or from .claude/launch.json).
-- Session 1.9 part 2: today's deliveries, marking and undoing, pauses, closing and reopening a day. Part 3: flagged payments, refunds, cash or UPI taken at the outlet.
+- Session 1.9 part 1 and plans and prices are merged; saving from those screens is still to be tried on staging by the owner.
+- Session 1.9 part 2: push so CI tests 0008, then with owner approval apply it to staging and try the screens there. Part 3: flagged payments, refunds, cash or UPI taken at the outlet.
 - For the session 1.14 review: how long a login lasts (the cookie lasts up to 400 days; set a limit in Supabase), switch off public sign-ups, and two-step login for the owner.
 - Session 1.9 part 3 needs: a list of flagged payments (payments.problem is not empty), and a way to record cash or UPI taken at the outlet (payments.provider has no value for this yet).
 - For Razorpay (after Gate 1): add razorpay.ts behind provider.ts, the public webhook address, an alert for bad signatures and unknown orders, and refunds that finish later. Compare orders that got no message with Razorpay once a day.
 - If one order is paid twice, it is flagged (paid_twice), but the app can only refund the first payment. Return the second one in the gateway's own dashboard for now; there is no way to clear the flag yet.
 - A subscription whose servings are all used cannot be refunded in the app.
 - Nobody is reminded about a pause without a return date. Decide later whether to send a message (messaging session).
-- Session 1.5 left for later: the automatic nightly run of the lists (a database job after the cutoff); reopening a day closed by mistake (admin screen, 1.9).
+- Session 1.5 left for later: the automatic nightly run of the lists (a database job after the cutoff).
 - The nested database reads in src/lib/schedule/schedule.ts and src/lib/subscriptions/purchase.ts are tested only with a stand-in; try them against staging when the first screen uses them.
-- Known limit of 1.6: an undone delivery stays skipped, so it cannot be marked delivered again for the same day (decide with the owner before the staff screen, 1.10).
+- Decided 2026-12-20: an undone delivery stays skipped for that day (docs/04, P4 after an undo).
 - Complete docs/00-setup-guide.md step 12 checklist.
 - Fill docs/04-policy-decisions.md (P1 to P6 first).
 

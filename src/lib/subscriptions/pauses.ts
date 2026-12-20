@@ -5,9 +5,10 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { databaseError } from "../rule-error";
 import type { Pause } from "../schedule/calendar";
 
-const date = z.iso.date();
+const date = z.iso.date("Choose a date");
 
 const pauseSchema = z
   .strictObject({
@@ -25,7 +26,7 @@ const cancelSchema = z.strictObject({ pauseId: z.uuid() });
 
 async function call<T>(db: SupabaseClient, name: string, args: object, result: z.ZodType<T>): Promise<T> {
   const { data, error } = await db.rpc(name, args);
-  if (error) throw new Error(`${name} failed: ${error.message}`);
+  if (error) throw databaseError(`${name} failed`, error);
   return result.parse(data);
 }
 

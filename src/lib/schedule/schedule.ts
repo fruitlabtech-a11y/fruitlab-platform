@@ -5,10 +5,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { getRemainingServings } from "../ledger/store";
 import { indianDate } from "../pricing/price";
+import { databaseError } from "../rule-error";
 import { getPauses } from "../subscriptions/pauses";
 import { addDays, earliestDeliveryDay, expectedEndDate } from "./calendar";
 
-const dateSchema = z.iso.date();
+const dateSchema = z.iso.date("Choose a date");
+const reasonSchema = z.string().trim().min(1, "Write a reason").max(200, "The reason is too long");
 const count = z.int().nonnegative();
 
 /** Closed days from a date onwards, for one outlet including those that apply to every outlet. */
@@ -42,6 +44,13 @@ export async function generateDailyLists(db: SupabaseClient, date: string) {
   return made;
 }
 
+/** Makes one outlet's list. Returns how many deliveries were added, so a repeat returns 0. */
+export async function makeDailyList(db: SupabaseClient, outletId: string, date: string): Promise<number> {
+  const { data, error } = await db.rpc("generate_deliveries", { p_outlet_id: outletId, p_date: dateSchema.parse(date) });
+  if (error) throw databaseError("Could not make the delivery list", error);
+  return count.parse(data);
+}
+
 /** Closes a day for one outlet, or all when outletId is null. Returns how many deliveries were skipped. */
 export async function closeDay(
   db: SupabaseClient,
@@ -53,10 +62,29 @@ export async function closeDay(
   const { data, error } = await db.rpc("close_day", {
     p_outlet_id: outletId,
     p_date: dateSchema.parse(date),
-    p_reason: reason,
+    p_reason: reasonSchema.parse(reason),
     p_actor: actor,
   });
-  if (error) throw new Error(`Could not close the day: ${error.message}`);
+  if (error) throw databaseError("Could not close the day", error);
+  return count.parse(data);
+}
+
+/**
+ * Owner only. Undoes closeDay() for the same outlet, or for all when outletId is null. Returns how many
+ * deliveries went back on the list. Safe to repeat.
+ */
+export async function reopenDay(
+  db: SupabaseClient,
+  outletId: string | null,
+  date: string,
+  actor: string,
+): Promise<number> {
+  const { data, error } = await db.rpc("reopen_day", {
+    p_outlet_id: outletId,
+    p_date: dateSchema.parse(date),
+    p_actor: actor,
+  });
+  if (error) throw databaseError("Could not reopen the day", error);
   return count.parse(data);
 }
 
@@ -65,10 +93,13 @@ const listRows = z.array(
   z.object({
     id: z.string(),
     status: z.string(),
+    reason_code: z.string().nullable(),
+    status_reason: z.string().nullable(),
     menu_items: named.nullable(),
     subscriptions: z.object({
       plans: named,
       customers: z.object({
+        id: z.string(),
         full_name: z.string(),
         mobile: z.string(),
         address_line: z.string().nullable(),
@@ -85,7 +116,7 @@ export async function getDeliveryList(db: SupabaseClient, outletId: string, date
   const { data, error } = await db
     .from("deliveries")
     .select(
-      "id, status, menu_items(name), subscriptions!subscription_id(plans(name), customers(full_name, mobile, address_line, area, landmark, pincode))",
+      "id, status, reason_code, status_reason, menu_items(name), subscriptions!subscription_id(plans(name), customers(id, full_name, mobile, address_line, area, landmark, pincode))",
     )
     .eq("outlet_id", outletId)
     .eq("scheduled_date", dateSchema.parse(date));
@@ -93,9 +124,12 @@ export async function getDeliveryList(db: SupabaseClient, outletId: string, date
 
   return listRows
     .parse(data)
-    .map(({ id, status, menu_items, subscriptions: { plans, customers: c } }) => ({
+    .map(({ id, status, reason_code, status_reason, menu_items, subscriptions: { plans, customers: c } }) => ({
       deliveryId: id,
       status,
+      reasonCode: reason_code,
+      note: status_reason,
+      customerId: c.id,
       customerName: c.full_name,
       mobile: c.mobile,
       address: [c.address_line, c.area, c.landmark, c.pincode].filter(Boolean).join(", "),
