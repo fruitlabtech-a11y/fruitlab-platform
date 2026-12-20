@@ -6,8 +6,12 @@ import { getCustomer } from "@/lib/admin/queries";
 import { requireOwner } from "@/lib/auth/session";
 import { getServerEnv } from "@/lib/env";
 import { formatPaise } from "@/lib/money";
+import { indianDate } from "@/lib/pricing/price";
+import { getExpectedEndDate } from "@/lib/schedule/schedule";
+import { getPauses } from "@/lib/subscriptions/pauses";
 import { pretendPayment } from "../../actions";
 import { PaymentBadge, SubscriptionBadge, formatDay, problemText } from "../../labels";
+import { Pauses } from "./pauses";
 
 export default async function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
   const { db } = await requireOwner();
@@ -15,6 +19,17 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   const customer = id.success ? await getCustomer(db, id.data) : null;
   if (!customer) notFound();
   const pretend = getServerEnv().PAYMENTS_MODE === "fake";
+  const today = indianDate(new Date());
+  const running = new Map(
+    await Promise.all(
+      customer.subscriptions
+        .filter((s) => s.status === "active")
+        .map(async ({ id }) => {
+          const [pauses, endDate] = await Promise.all([getPauses(db, id), getExpectedEndDate(db, id)]);
+          return [id, { pauses, endDate }] as const;
+        }),
+    ),
+  );
 
   return (
     <>
@@ -50,6 +65,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
             <PaymentBadge state={s.payment} />
           </div>
           {s.problem && <p className="font-medium text-crimson">{problemText(s.problem)}</p>}
+          {running.has(s.id) && <Pauses subscriptionId={s.id} today={today} {...running.get(s.id)!} />}
           {/* The form stays after paying, so that its answer can still be read. */}
           {pretend && s.payment !== "lapsed" && s.payment !== "refunded" && (
             <ActionForm action={pretendPayment.bind(null, s.id)} className="flex flex-wrap items-center gap-3">

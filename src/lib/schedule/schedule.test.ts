@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { fakeDb } from "../testing/fake-db";
-import { closeDay, generateDailyLists, getDeliveryList, getExpectedEndDate } from "./schedule";
+import { RuleError } from "../rule-error";
+import {
+  closeDay,
+  generateDailyLists,
+  getDeliveryList,
+  getExpectedEndDate,
+  makeDailyList,
+  reopenDay,
+} from "./schedule";
 
 const now = new Date("2026-12-21T10:00:00+05:30"); // a Monday
 const subscription = {
@@ -51,10 +59,13 @@ describe("getDeliveryList", () => {
     const row = {
       id: "d1",
       status: "scheduled",
+      reason_code: null,
+      status_reason: null,
       menu_items: null,
       subscriptions: {
         plans: { name: "Drink Monthly" },
         customers: {
+          id: "c1",
           full_name: "Test Person",
           mobile: "+919876543210",
           address_line: "1 Test Street",
@@ -69,6 +80,9 @@ describe("getDeliveryList", () => {
       {
         deliveryId: "d1",
         status: "scheduled",
+        reasonCode: null,
+        note: null,
+        customerId: "c1",
         customerName: "Test Person",
         mobile: "+919876543210",
         address: "1 Test Street, 500089",
@@ -85,6 +99,30 @@ describe("closeDay", () => {
   it("returns how many deliveries were skipped", async () => {
     const { db } = fakeDb({ close_day: { data: 4 } });
     await expect(closeDay(db, null, "2026-12-25", "Christmas", "u1")).resolves.toBe(4);
+  });
+
+  it("needs a reason", async () => {
+    const { db, calls } = fakeDb({});
+    await expect(closeDay(db, null, "2026-12-25", "  ", "u1")).rejects.toThrow(/reason/);
+    expect(calls).toEqual([]);
+  });
+});
+
+describe("reopenDay", () => {
+  it("passes on who asked and returns how many deliveries came back", async () => {
+    const { db, calls } = fakeDb({ reopen_day: { data: 2 } });
+    await expect(reopenDay(db, "o1", "2026-12-25", "u1")).resolves.toBe(2);
+    expect(calls).toEqual(['rpc.reopen_day({"p_outlet_id":"o1","p_date":"2026-12-25","p_actor":"u1"})']);
+  });
+});
+
+describe("makeDailyList", () => {
+  it("tells the owner why a list cannot be made yet, but hides other faults", async () => {
+    const early = fakeDb({ generate_deliveries: { data: null, error: { message: "Too early", code: "P0001" } } });
+    await expect(makeDailyList(early.db, "o1", "2026-12-25")).rejects.toThrow(new RuleError("Too early"));
+    const down = fakeDb({ generate_deliveries: { data: null, error: { message: "down", code: "57P01" } } });
+    const fault = await makeDailyList(down.db, "o1", "2026-12-25").catch((e: unknown) => e);
+    expect(fault).not.toBeInstanceOf(RuleError);
   });
 });
 

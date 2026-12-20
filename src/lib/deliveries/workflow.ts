@@ -5,6 +5,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { databaseError } from "../rule-error";
 
 const deliveryId = z.uuid();
 const text = z.string().trim().min(1).max(500);
@@ -42,7 +43,7 @@ export async function updateDelivery(db: SupabaseClient, actor: string, input: u
     p_note: "note" in step ? (step.note ?? null) : null,
     p_actor: actor,
   });
-  if (error) throw new Error(`Could not update the delivery: ${error.message}`);
+  if (error) throw databaseError("Could not update the delivery", error);
   return z.boolean().parse(data);
 }
 
@@ -50,6 +51,6 @@ export async function updateDelivery(db: SupabaseClient, actor: string, input: u
 export async function undoDelivery(db: SupabaseClient, actor: string, input: unknown): Promise<boolean> {
   const { deliveryId: id, reason } = undoSchema.parse(input);
   const { data, error } = await db.rpc("undo_delivery", { p_delivery_id: id, p_reason: reason, p_actor: actor });
-  if (error) throw new Error(`Could not undo the delivery: ${error.message}`);
+  if (error) throw databaseError("Could not undo the delivery", error);
   return z.boolean().parse(data);
 }

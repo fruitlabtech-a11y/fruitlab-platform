@@ -20,6 +20,23 @@ const subscriptions: Record<string, [string, string]> = {
   refunded: ["Refunded", "bg-neutral-200 text-neutral-800"],
 };
 
+const deliveries: Record<string, [string, string]> = {
+  scheduled: ["To prepare", "bg-neutral-200 text-neutral-800"],
+  prepared: ["Prepared", "bg-amber-100 text-amber-900"],
+  dispatched: ["Sent out", "bg-sky-100 text-sky-900"],
+  delivered: ["Delivered", "bg-green-100 text-green-900"],
+  failed: ["Failed", "bg-red-100 text-red-900"],
+  skipped: ["Skipped", "bg-neutral-200 text-neutral-800"],
+};
+
+export const deliveryReasons: Record<string, string> = {
+  customer_unavailable: "Customer was not available",
+  late: "Too late",
+  wrong_item: "Wrong item",
+  spoiled: "Spoiled",
+  other: "Other problem",
+};
+
 const problems: Record<string, string> = {
   amount_mismatch: "The amount received is not the amount due.",
   offer_used: "The offer no longer applied when the money arrived.",
@@ -36,6 +53,9 @@ export const PaymentBadge = ({ state }: { state: string }) => <Badge label={paym
 export const SubscriptionBadge = ({ status }: { status: string }) => (
   <Badge label={subscriptions[status] ?? [status, ""]} />
 );
+
+export const DeliveryBadge = ({ status }: { status: string }) => <Badge label={deliveries[status] ?? [status, ""]} />;
+export const deliveryLabel = (status: string) => deliveries[status]?.[0] ?? status;
 
 /** A stored date (YYYY-MM-DD), such as "Tue, 29 Dec 2026". */
 export const formatDay = (date: string) =>

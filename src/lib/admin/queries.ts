@@ -193,3 +193,32 @@ export async function listMenuItems(db: SupabaseClient) {
     z.array(menuItemRow),
   );
 }
+
+const closedRow = z.object({
+  id: z.string(),
+  outlet_id: z.string().nullable(),
+  holiday_date: z.string(),
+  reason: z.string(),
+  outlets: z.object({ name: z.string() }).nullable(),
+});
+
+/** Closed days from a date onwards. outletId is null when every outlet is closed. */
+export async function listClosedDays(db: SupabaseClient, from: string) {
+  const rows = read(
+    "closed days",
+    await db
+      .from("holidays")
+      .select("id, outlet_id, holiday_date, reason, outlets(name)")
+      .gte("holiday_date", from)
+      .order("holiday_date")
+      .limit(LIST_LIMIT),
+    z.array(closedRow),
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    outletId: row.outlet_id,
+    outlet: row.outlets?.name ?? "All outlets",
+    date: row.holiday_date,
+    reason: row.reason,
+  }));
+}

@@ -26,6 +26,7 @@
 | 0005_delivery_workflow.sql | 1.6 | delivery steps, failure reasons, corrections and status history (applied to staging 2026-12-20) |
 | 0006_pauses.sql | 1.7 | pause dates, owner-only skipping (applied to staging 2026-12-20) |
 | 0007_payments.sql | 1.8 | payments, payment_events (unique event id), refunds (applied to staging 2026-12-20) |
+| 0008_reopen_day.sql | 1.9 | reopen_day, and a mark on deliveries skipped by a closure (applied to staging 2026-12-20) |
 
 ## Running the tests locally
 

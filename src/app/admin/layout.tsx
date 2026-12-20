@@ -7,7 +7,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     <div className="mx-auto max-w-3xl p-4">
       <header className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2">
         <span className="text-xl font-bold">Fruit Lab</span>
-        <nav className="flex gap-4 font-semibold underline-offset-4">
+        <nav className="flex flex-wrap gap-x-4 font-semibold underline-offset-4">
+          <Link className="py-2 hover:underline" href="/admin/deliveries">
+            Deliveries
+          </Link>
           <Link className="py-2 hover:underline" href="/admin/customers">
             Customers
           </Link>
@@ -16,6 +19,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </Link>
           <Link className="py-2 hover:underline" href="/admin/plans">
             Plans
+          </Link>
+          <Link className="py-2 hover:underline" href="/admin/closed-days">
+            Closed days
           </Link>
         </nav>
         <form action={logout} className="ml-auto">

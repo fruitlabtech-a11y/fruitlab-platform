@@ -2,6 +2,7 @@ import { z } from "zod";
 import { MobileInUseError } from "@/lib/customers/customers";
 import { NameInUseError, PriceInThePastError } from "@/lib/pricing/plans";
 import { PlanNotOnSaleError } from "@/lib/pricing/quote";
+import { RuleError } from "@/lib/rule-error";
 import { CustomerCannotBuyError, InvalidStartDateError } from "@/lib/subscriptions/purchase";
 import type { FormState } from "../form";
 import { formatDay } from "./labels";
@@ -12,6 +13,7 @@ const clear = [
   PriceInThePastError,
   PlanNotOnSaleError,
   CustomerCannotBuyError,
+  RuleError,
 ];
 
 /** A message the owner can act on. Unexpected errors are logged and not shown. */
@@ -23,4 +25,13 @@ export function explain(error: unknown): FormState {
   if (error instanceof Error && clear.some((kind) => error instanceof kind)) return { message: error.message };
   console.error(error instanceof Error ? error.message : "Unknown error");
   return { message: "Something went wrong. Check the page before trying again." };
+}
+
+/** Does the work and answers with the message it returns, or with what went wrong. */
+export async function answer(work: () => Promise<string>): Promise<FormState> {
+  try {
+    return { message: await work(), ok: true };
+  } catch (error) {
+    return explain(error);
+  }
 }
