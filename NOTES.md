@@ -19,14 +19,17 @@ Session notes. Update at the end of each session (see docs/09-ai-prompt-playbook
 - 2026-12-20 (session 1.5, branch session-1-5-delivery-schedule): wrote 0004_delivery_schedule.sql (closed days, start date, cutoff setting, deliveries, generate_deliveries, close_day), its tests, and src/lib/schedule. A ledger entry must now point to a real delivery of the same subscription, so the 0003 tests create deliveries. `npm run check` passes locally. CI passes. 0004 was applied to staging on 2026-12-20; the 0003 and 0004 tests pass there, nothing was left behind, and the security advisor shows only the 2 known warnings from 0001.
 - 2026-12-20: session 1.5 merged to main (pull request 4).
 - 2026-12-20 (session 1.6, branch session-1-6-delivery-workflow): wrote 0005_delivery_workflow.sql (update_delivery, undo_delivery, failure reasons, delivery_status_history), its tests, and src/lib/deliveries/workflow.ts. The server can no longer call consume_delivery or reverse_delivery directly, so their helpers were removed from store.ts and the 0003, 0004 and simultaneous tests were adapted. `npm run check` passes locally. CI passes. 0005 was applied to staging on 2026-12-20; the 0003, 0004 and 0005 tests pass there, nothing was left behind, and the security advisor shows only the 2 known warnings from 0001.
+- 2026-12-20: session 1.6 merged to main (pull request 5).
+- 2026-12-20 (session 1.7, branch session-1-7-pauses): wrote 0006_pauses.sql (subscription_pauses, pause_subscription, change_pause, cancel_pause; the daily list leaves out paused subscriptions; only the owner can skip a delivery), its tests, and src/lib/subscriptions/pauses.ts. The expected end date counts paused days. `npm run check` passes locally. CI passes. 0006 was applied to staging on 2026-12-20; the 0004, 0005 and 0006 tests pass there, nothing was left behind, and the security advisor shows only the 2 known warnings from 0001.
 
 ## Next
 - Owner: reset the `fruitlab-staging` database password in the Supabase dashboard and store it in the password manager; delete the Seoul project.
 - service_role has full rights on the 0001 tables on staging, including update, delete and truncate on audit_logs (triggers block update and delete). Check truncate and tighten in the session 1.14 security review.
-- Session 1.6: open a pull request and merge it.
+- Session 1.7: open a pull request and merge it.
+- Nobody is reminded about a pause without a return date. Decide later whether to send a message (messaging session).
 - Session 1.5 left for later: the automatic nightly run of the lists (a database job after the cutoff); reopening a day closed by mistake (admin screen, 1.9).
 - The nested database reads in src/lib/schedule/schedule.ts and src/lib/subscriptions/purchase.ts are tested only with a stand-in; try them against staging when the first screen uses them.
-- Known limits of 1.6: an undone delivery stays skipped, so it cannot be marked delivered again for the same day (decide with the owner before the staff screen, 1.10); undoing the last delivery of a subscription that was paused reopens it as active, not paused (look at this in 1.7).
+- Known limit of 1.6: an undone delivery stays skipped, so it cannot be marked delivered again for the same day (decide with the owner before the staff screen, 1.10).
 - Session 1.8: two unpaid subscriptions can both hold the new-member price; check again before payment.
 - Complete docs/00-setup-guide.md step 12 checklist.
 - Fill docs/04-policy-decisions.md (P1 to P6 first).

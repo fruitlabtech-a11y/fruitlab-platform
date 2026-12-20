@@ -10,12 +10,13 @@ const subscription = {
   outlet_id: "o1",
   outlets: { daily_cutoff: "20:00:00" },
 };
-const endDateDb = (over: object = {}, openToday: unknown[] = [], quantity = 6) =>
+const endDateDb = (over: object = {}, openToday: unknown[] = [], quantity = 6, pauses: unknown[] = []) =>
   fakeDb({
     subscriptions: { data: { ...subscription, ...over } },
     subscription_ledger: { data: [{ entry_type: "purchase", quantity }] },
     deliveries: { data: openToday },
     holidays: { data: [] },
+    subscription_pauses: { data: pauses },
   }).db;
 
 describe("generateDailyLists", () => {
@@ -107,7 +108,13 @@ describe("getExpectedEndDate", () => {
     await expect(getExpectedEndDate(endDateDb(late), "s1", evening)).resolves.toBe("2026-12-29");
   });
 
-  it("is unknown while paused or unpaid", async () => {
+  it("moves for a pause, and is unknown until a return date is chosen", async () => {
+    const pause = (resume_date: string | null) => [{ id: "p1", start_date: "2026-12-22", resume_date }];
+    await expect(getExpectedEndDate(endDateDb({}, [], 5, pause("2026-12-24")), "s1", now)).resolves.toBe("2026-12-29");
+    await expect(getExpectedEndDate(endDateDb({}, [], 5, pause(null)), "s1", now)).resolves.toBeNull();
+  });
+
+  it("is unknown when not active", async () => {
     await expect(getExpectedEndDate(endDateDb({ status: "paused" }), "s1", now)).resolves.toBeNull();
     await expect(
       getExpectedEndDate(endDateDb({ status: "pending_payment", activated_at: null }), "s1", now),

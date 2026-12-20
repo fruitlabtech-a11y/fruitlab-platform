@@ -24,7 +24,7 @@
 | 0003_subscriptions_ledger.sql | 1.4 | subscriptions, append-only ledger with one-consumption-per-delivery rule, status steps (applied to staging 2026-12-20) |
 | 0004_delivery_schedule.sql | 1.5 | closed days, start dates, daily delivery lists (applied to staging 2026-12-20) |
 | 0005_delivery_workflow.sql | 1.6 | delivery steps, failure reasons, corrections and status history (applied to staging 2026-12-20) |
-| 0006_pauses.sql | 1.7 | subscription_pauses |
+| 0006_pauses.sql | 1.7 | pause dates, owner-only skipping (applied to staging 2026-12-20) |
 | 0007_payments.sql | 1.8 | payments, payment_events (unique event id), refunds |
 
 ## Running the tests locally

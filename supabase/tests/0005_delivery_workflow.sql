@@ -94,7 +94,7 @@ begin
     ('skipped', null, null), ('delivered', 'late', null), ('prepared', 'late', null)
   ) as v (step, code, note) loop
     begin
-      perform public.update_delivery((d || 2)::uuid, bad.step, bad.code, bad.note, staff_a);
+      perform public.update_delivery((d || 2)::uuid, bad.step, bad.code, bad.note, owner_user);
       raise exception 'FAIL: % was accepted with reason %', bad.step, bad.code;
     exception when check_violation then null;
     end;
@@ -102,7 +102,7 @@ begin
 
   -- failed and skipped use no serving
   perform public.update_delivery((d || 2)::uuid, 'failed', 'spoiled', null, staff_a);
-  perform public.update_delivery((d || 3)::uuid, 'skipped', null, 'Customer asked by phone', staff_a);
+  perform public.update_delivery((d || 3)::uuid, 'skipped', null, 'Customer asked by phone', owner_user);
   select sum(quantity) into n from public.subscription_ledger where subscription_id = sub;
   if n <> 2 then raise exception 'FAIL: failed or skipped changed the balance to %', n; end if;
 

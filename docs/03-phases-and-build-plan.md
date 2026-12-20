@@ -40,7 +40,7 @@ Goal: the owner and outlet staff run subscriptions, deliveries and balances in t
 | 1.6 | Delivery workflow: Prepared, Dispatched, Delivered, Failed, Skipped; only Delivered consumes a serving; correction by reversing entry | Duplicate "Delivered" tap changes nothing; failed delivery leaves balance unchanged |
 | 1.7 | Pause and resume with pause history and expiry recalculation by delivery days | Pause stops scheduling; resume keeps balance; history stored |
 | 1.8 | Payments: Razorpay order creation, payment links, webhook with signature check, idempotent activation, payment records | Failed payment does not activate; same webhook twice activates once (see payments skill) |
-| 1.9 | Admin dashboard: customers, subscriptions, payments, today's deliveries, pause approvals | Owner can complete each task without the database console |
+| 1.9 | Admin dashboard: customers, subscriptions, payments, today's deliveries, pauses | Owner can complete each task without the database console |
 | 1.10 | Limited outlet-staff login and mobile delivery-confirmation screen | Staff see only their outlet; unauthorised access test passes |
 | 1.11 | Exports (CSV and Excel) for customers, subscriptions, deliveries, payments | Totals match the screen |
 | 1.12 | Data migration: import script, imported-data flag, reconciliation report (see migration skill) | All reconciliation counts match the registers |

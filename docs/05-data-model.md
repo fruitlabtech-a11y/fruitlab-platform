@@ -29,7 +29,7 @@ A starting design for PostgreSQL. It is a guide for the AI tool and the reviewer
 | `weekly_selections` | subscription_id, week, items (to be designed) | After session 1.4; closes 8 PM Sunday (P7) |
 | `subscriptions` | customer_id, plan_id, outlet_id, status, total_servings, list_price_paise, discount_paise, price_paid_paise, applied_offer_ids, source, activated_at, start_date | Fixed at purchase; only the status can change. The expected end date is worked out each time, not stored. Later: terms_version (checkout), imported source (1.12) |
 | `subscription_ledger` | subscription_id, entry_type, quantity, delivery_id (nullable), reason, actor_auth_user_id, created_at | Source of truth for balance; written only by the database functions in 0003 |
-| `subscription_pauses` | subscription_id, requested_at, start_date, resume_date, delivery_days_paused, reason, approval_status, approved_by | Pause history |
+| `subscription_pauses` | subscription_id, start_date, resume_date (first day delivered again; empty = until changed), reason, requested_by, cancelled_at, created_at | Changed only by the functions in 0006; every change is also in audit_logs. No approval (P1). The delivery days missed are worked out, not stored, because closed days can change |
 | `deliveries` | subscription_id, outlet_id, scheduled_date, menu_item_id (empty until the weekly choice), status, reason_code, status_reason (internal note), delivered_at | One serving per subscription per day. Changed only by `update_delivery`, `undo_delivery` and `close_day` (0004, 0005) |
 | `delivery_status_history` | delivery_id, from_status, to_status, reason_code, note, actor_auth_user_id, created_at | Append-only; visible to the owner and the outlet's staff |
 | `payments` | customer_id, subscription_id, gateway_order_id, gateway_payment_id, amount_paise, discount_paise, method, status, created_at | Status values below |
@@ -67,7 +67,8 @@ Worked example: purchase +24, ten delivery_consumed (−10) gives remaining 14. 
 ## Status values
 
 **Subscription:** pending_payment, active, paused, completed, expired, cancelled, refund_pending, refunded.
-Allowed paths: pending_payment → active; active ↔ paused; active → completed | expired | cancelled; cancelled | active → refund_pending → refunded. Everything else is rejected.
+Allowed paths: pending_payment → active; active ↔ paused; active → completed | expired | cancelled; cancelled | active → refund_pending → refunded; paused → completed; completed → active only after a delivery is undone. Everything else is rejected.
+Pauses are dates in `subscription_pauses`, so a paused subscription keeps the status `active`. Nothing sets the status `paused` today; screens should show "Paused" from the dates.
 
 **Delivery:** scheduled, prepared, dispatched, delivered, failed, skipped, rescheduled. Only `delivered` writes a consuming ledger entry.
 
