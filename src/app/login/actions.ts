@@ -17,7 +17,14 @@ export async function login(_state: FormState, data: FormData): Promise<FormStat
   if (error) {
     // The same answer for a wrong email and a wrong password, so nobody can find out who has a login.
     if (error.status === 400) return { message: "The email or password is not right" };
-    console.error("Login failed:", error.code ?? error.status);
+    // Never log error.message here: it can contain the key.
+    const cause =
+      error.status !== 0
+        ? (error.code ?? error.status)
+        : error.message === "fetch failed"
+          ? "no answer from the address in SUPABASE_URL"
+          : "no usable answer; check SUPABASE_URL and SUPABASE_ANON_KEY";
+    console.error("Login failed:", cause);
     return { message: "Login is not working right now. Wait a minute and try again." };
   }
   if (!(await findOwner(session, createAdminClient()))) {
