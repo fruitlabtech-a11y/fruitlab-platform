@@ -45,6 +45,7 @@ TypeScript, Next.js (App Router), Tailwind CSS, PostgreSQL on Supabase, Supabase
 ## Where things are
 - `src/lib/money.ts` integer-paise money helpers
 - `src/lib/ledger/balance.ts` the single balance calculation (starting point, to be wired to the database)
+- `src/lib/pricing/price.ts` the single place that applies offers; `quote.ts` looks up the price on the server
 - `src/lib/env.ts` validated server settings
 - `supabase/migrations/` numbered database changes; `supabase/tests/` access-rule tests
 - `NOTES.md` where the last session stopped
