@@ -23,7 +23,7 @@
 | 0002_plans_prices_offers.sql | 1.3 | subscription types, menu items, plans, append-only prices, offers (applied to staging 2026-12-20) |
 | 0003_subscriptions_ledger.sql | 1.4 | subscriptions, append-only ledger with one-consumption-per-delivery rule, status steps (applied to staging 2026-12-20) |
 | 0004_delivery_schedule.sql | 1.5 | closed days, start dates, daily delivery lists (applied to staging 2026-12-20) |
-| 0005_delivery_workflow.sql | 1.6 | delivery steps and status history |
+| 0005_delivery_workflow.sql | 1.6 | delivery steps, failure reasons, corrections and status history (written, to be applied to staging) |
 | 0006_pauses.sql | 1.7 | subscription_pauses |
 | 0007_payments.sql | 1.8 | payments, payment_events (unique event id), refunds |
 

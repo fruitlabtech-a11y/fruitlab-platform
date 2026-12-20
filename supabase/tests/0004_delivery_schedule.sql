@@ -134,6 +134,13 @@ begin
     if sqlerrm like 'FAIL:%' then raise; end if;
   end;
 
+  begin
+    update public.deliveries set status = 'delivered';
+    raise exception 'FAIL: server changed a delivery directly';
+  exception when insufficient_privilege then null;
+  end;
+  execute 'reset role';
+
   -- a serving cannot be used by someone else's delivery, or by one that does not exist
   begin
     perform public.consume_delivery('70000000-0000-0000-0000-000000000001',
@@ -146,13 +153,6 @@ begin
     raise exception 'FAIL: used a serving for a delivery that does not exist';
   exception when foreign_key_violation then null;
   end;
-
-  begin
-    update public.deliveries set status = 'delivered';
-    raise exception 'FAIL: server changed a delivery directly';
-  exception when insufficient_privilege then null;
-  end;
-  execute 'reset role';
 
   begin
     delete from public.deliveries;

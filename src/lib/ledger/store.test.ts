@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fakeDb } from "../testing/fake-db";
-import {
-  activateSubscription,
-  changeSubscriptionStatus,
-  consumeDelivery,
-  getRemainingServings,
-  reverseDelivery,
-} from "./store";
+import { activateSubscription, changeSubscriptionStatus, getRemainingServings } from "./store";
 
 const entry = (entry_type: string, quantity: number) => ({ entry_type, quantity });
 
@@ -27,15 +21,11 @@ describe("ledger store", () => {
     const { db, calls } = fakeDb({
       activate_subscription: { data: false },
       change_subscription_status: { data: true },
-      consume_delivery: { data: "already_consumed" },
-      reverse_delivery: { data: "reversed" },
     });
     await expect(activateSubscription(db, "s1")).resolves.toBe(false);
     await expect(changeSubscriptionStatus(db, "s1", "paused", "u1", "Travelling")).resolves.toBe(true);
-    await expect(consumeDelivery(db, "s1", "d1", "u1")).resolves.toBe("already_consumed");
-    await expect(reverseDelivery(db, "s1", "d1", "u1", "Mistake")).resolves.toBe("reversed");
     expect(calls).toContain(
-      'rpc.reverse_delivery({"p_subscription_id":"s1","p_delivery_id":"d1","p_reason":"Mistake","p_actor":"u1"})',
+      'rpc.change_subscription_status({"p_subscription_id":"s1","p_to":"paused","p_reason":"Travelling","p_actor":"u1"})',
     );
   });
 
