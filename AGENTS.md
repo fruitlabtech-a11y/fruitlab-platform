@@ -50,6 +50,7 @@ TypeScript, Next.js (App Router), Tailwind CSS, PostgreSQL on Supabase, Supabase
 - `src/lib/subscriptions/pauses.ts` pauses a subscription for chosen dates, changes or cancels a pause
 - `src/lib/schedule/calendar.ts` delivery days, earliest start and expected end date; `schedule.ts` makes the daily lists
 - `src/lib/deliveries/workflow.ts` marks deliveries prepared, dispatched, delivered, failed or skipped, and undoes mistakes
+- `src/lib/pricing/plans.ts` sets up subscription groups, plans and prices (a new price is a new row)
 - `src/lib/pricing/price.ts` the single place that applies offers; `quote.ts` looks up the price on the server
 - `src/app/admin/` the owner's screens; every page and action starts with `requireOwner()` from `src/lib/auth/session.ts` (a test checks this)
 - `src/lib/admin/queries.ts` what those screens show; `src/lib/customers/customers.ts` adds a customer
