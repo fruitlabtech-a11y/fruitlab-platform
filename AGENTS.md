@@ -18,7 +18,7 @@ TypeScript, Next.js (App Router), Tailwind CSS, PostgreSQL on Supabase, Supabase
 3. Never edit or delete financial or delivery history. Corrections are new reversing entries with a reason and actor.
 4. Every payment and delivery action must be safe to repeat (idempotent). A duplicate event changes nothing.
 5. Money is stored as integer paise. The server decides prices, never the browser.
-6. A subscription activates only after server-side verification of the gateway confirmation, never because the customer returned to the site.
+6. A subscription activates only after server-side verification of the gateway confirmation, never because the customer returned to the site. One exception: the owner records cash or UPI taken at the outlet (`docs/04`, Payments at the outlet).
 7. Deny by default for database access. Every table needs explicit access rules and tests for each role.
 8. No secrets in code. Never expose the database admin (service) key to the browser.
 9. Validate all input on the server with Zod, including webhook payloads. Verify webhook signatures first.

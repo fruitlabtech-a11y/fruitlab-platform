@@ -27,6 +27,7 @@
 | 0006_pauses.sql | 1.7 | pause dates, owner-only skipping (applied to staging 2026-12-20) |
 | 0007_payments.sql | 1.8 | payments, payment_events (unique event id), refunds (applied to staging 2026-12-20) |
 | 0008_reopen_day.sql | 1.9 | reopen_day, and a mark on deliveries skipped by a closure (applied to staging 2026-12-20) |
+| 0009_outlet_payments.sql | 1.9 | cash or UPI taken at the outlet, returning it, clearing a double payment (applied to staging 2026-12-22) |
 
 ## Running the tests locally
 

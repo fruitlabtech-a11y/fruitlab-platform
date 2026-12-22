@@ -32,6 +32,27 @@ describe("simulatePayment", () => {
     expect(messages[0]).toContain('"p_amount_paise":362500');
   });
 
+  it("sends an amount that does not match for 'wrong_amount'", async () => {
+    const { simulatePayment } = await import("./simulate");
+    const { db, calls } = fakeDb({ start_payment: { data: started }, record_payment_event: { data: "flagged" } });
+    await expect(simulatePayment(db, "o", { subscriptionId, result: "wrong_amount" })).resolves.toBe("flagged");
+    expect(calls[1]).toContain('"p_type":"paid"');
+    expect(calls[1]).toContain('"p_amount_paise":362600');
+  });
+
+  it("pays a second time only after the first", async () => {
+    const { simulatePayment } = await import("./simulate");
+    const order = { gateway_order_id: "order_1", amount_paise: 362500, status: "successful" };
+    const paid = fakeDb({ payments: { data: order }, record_payment_event: { data: "flagged" } });
+    await expect(simulatePayment(paid.db, "o", { subscriptionId, result: "paid_again" })).resolves.toBe("flagged");
+    expect(paid.calls.at(-1)).toContain('"p_gateway_payment_id":"fake_payment_paid_again_order_1"');
+    const waiting = fakeDb({ payments: { data: { ...order, status: "initiated" } } });
+    await expect(simulatePayment(waiting.db, "o", { subscriptionId, result: "paid_again" })).resolves.toBe("not_paid_yet");
+    expect(waiting.calls.some((c) => c.startsWith("rpc."))).toBe(false);
+    const outletOnly = fakeDb({ payments: { data: { ...order, gateway_order_id: null } } });
+    await expect(simulatePayment(outletOnly.db, "o", { subscriptionId, result: "paid_again" })).resolves.toBe("no_online_order");
+  });
+
   it.each(["already_paid", "lapsed", "offer_used"])("sends nothing when the order cannot be paid: %s", async (problem) => {
     const { simulatePayment } = await import("./simulate");
     const { db, calls } = fakeDb({ start_payment: { data: { problem } } });

@@ -52,6 +52,8 @@ const results: Record<Awaited<ReturnType<typeof simulatePayment>>, { message: st
   lapsed: { message: "This order ran out of time. Create a new subscription." },
   offer_used: { message: "This price no longer applies. Create a new subscription." },
   unknown_order: { message: "This order is not known." },
+  not_paid_yet: { message: "This order must be paid and accepted first." },
+  no_online_order: { message: "This order was never opened for online payment, so it cannot be paid twice." },
 };
 
 export async function pretendPayment(subscriptionId: string, _state: FormState, data: FormData): Promise<FormState> {
