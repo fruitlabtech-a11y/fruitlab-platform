@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { fakeDb } from "../testing/fake-db";
 import { createFakeProvider } from "./fake";
-import { acceptFlaggedPayment, createOrder, handleWebhook, refund, verifyPayment } from "./payments";
+import {
+  acceptFlaggedPayment,
+  clearPaidTwice,
+  confirmOutletRefund,
+  createOrder,
+  handleWebhook,
+  paymentState,
+  recordOutletPayment,
+  refund,
+  verifyPayment,
+} from "./payments";
 import { InvalidSignatureError } from "./provider";
 
 const subscriptionId = "5b0c1d52-7a0e-4c7e-9a53-0d1f6f1f2a11";
@@ -125,9 +135,13 @@ describe("refund", () => {
   const requested = { refund_id: refundId, amount_paise: 362500, status: "requested", gateway_payment_id: "pay_1" };
 
   it("records the request, asks the gateway, then records the result", async () => {
-    const { db, calls } = fakeDb({ request_refund: { data: requested }, complete_refund: { data: true } });
-    await expect(refund(db, provider, actor, { paymentId, reason: " Moving away " })).resolves.toBe(true);
-    expect(calls).toEqual([
+    const { db, calls } = fakeDb({
+      request_refund: { data: requested },
+      payments: { data: { provider: "fake", taken_at_outlet: false } },
+      complete_refund: { data: true },
+    });
+    await expect(refund(db, provider, actor, { paymentId, reason: " Moving away " })).resolves.toBe("paid_back");
+    expect(calls.filter((c) => c.startsWith("rpc."))).toEqual([
       `rpc.request_refund(${JSON.stringify({ p_payment_id: paymentId, p_reason: "Moving away", p_actor: actor })})`,
       `rpc.complete_refund(${JSON.stringify({ p_refund_id: refundId, p_gateway_refund_id: `fake_refund_${refundId}` })})`,
     ]);
@@ -135,8 +149,23 @@ describe("refund", () => {
 
   it("does not pay back twice", async () => {
     const { db, calls } = fakeDb({ request_refund: { data: { ...requested, status: "done" } } });
-    await expect(refund(db, provider, actor, { paymentId, reason: "Moving away" })).resolves.toBe(false);
+    await expect(refund(db, provider, actor, { paymentId, reason: "Moving away" })).resolves.toBe("already_paid_back");
     expect(calls).toHaveLength(1);
+  });
+
+  it("never asks the gateway to return outlet money, or another provider's payment", async () => {
+    const asked: unknown[] = [];
+    const watched = { ...provider, refund: async (r: unknown) => String(asked.push(r)) };
+    const outlet = { provider: "fake", taken_at_outlet: true };
+    const { db, calls } = fakeDb({ request_refund: { data: requested }, payments: { data: outlet } });
+    await expect(refund(db, watched, actor, { paymentId, reason: "x" })).resolves.toBe("return_by_hand");
+    expect(calls.some((c) => c.startsWith("rpc.complete_refund"))).toBe(false);
+    const other = fakeDb({
+      request_refund: { data: requested },
+      payments: { data: { provider: "razorpay", taken_at_outlet: false } },
+    });
+    await expect(refund(other.db, watched, actor, { paymentId, reason: "x" })).rejects.toThrow(/another payment provider/);
+    expect(asked).toEqual([]);
   });
 
   it("refuses a missing reason or an amount", async () => {
@@ -154,5 +183,52 @@ describe("acceptFlaggedPayment", () => {
     expect(calls).toEqual([
       `rpc.accept_flagged_payment(${JSON.stringify({ p_payment_id: paymentId, p_reason: "Goodwill", p_actor: actor })})`,
     ]);
+  });
+});
+
+describe("recordOutletPayment", () => {
+  const sent = (method: string, reference: string | null) =>
+    `rpc.record_outlet_payment(${JSON.stringify({ p_subscription_id: subscriptionId, p_provider: "fake", p_method: method, p_reference: reference, p_actor: actor })})`;
+
+  it("sends cash without a number, and UPI with its 12 digits", async () => {
+    const { db, calls } = fakeDb({ record_outlet_payment: { data: "activated" } });
+    await expect(recordOutletPayment(db, provider, actor, { subscriptionId, method: "cash" })).resolves.toBe("activated");
+    await recordOutletPayment(db, provider, actor, { subscriptionId, method: "upi", reference: " 1234 5678 9012 " });
+    expect(calls).toEqual([sent("cash", null), sent("upi", "123456789012")]);
+  });
+
+  it.each([
+    { method: "upi" },
+    { method: "upi", reference: "12345" },
+    { method: "upi", reference: "12345678901x" },
+    { method: "card" },
+    { method: "cash", amountPaise: 1 },
+  ])("refuses %j", async (payment) => {
+    const { db, calls } = fakeDb({});
+    await expect(recordOutletPayment(db, provider, actor, { subscriptionId, ...payment })).rejects.toThrow();
+    expect(calls).toEqual([]);
+  });
+});
+
+describe("clearPaidTwice and confirmOutletRefund", () => {
+  it("pass on who decided", async () => {
+    const { db, calls } = fakeDb({ clear_paid_twice: { data: true }, confirm_outlet_refund: { data: false } });
+    await expect(clearPaidTwice(db, actor, { paymentId, reason: "Returned" })).resolves.toBe(true);
+    await expect(confirmOutletRefund(db, actor, { paymentId })).resolves.toBe(false);
+    expect(calls).toEqual([
+      `rpc.clear_paid_twice(${JSON.stringify({ p_payment_id: paymentId, p_note: "Returned", p_actor: actor })})`,
+      `rpc.confirm_outlet_refund(${JSON.stringify({ p_payment_id: paymentId, p_actor: actor })})`,
+    ]);
+    await expect(clearPaidTwice(db, actor, { paymentId, reason: " " })).rejects.toThrow();
+  });
+});
+
+describe("paymentState", () => {
+  it("shows a refund that is not finished, also for a flagged payment", () => {
+    const at = new Date();
+    const row = { expires_at: "2026-12-21T05:00:00+00:00", refunds: { status: "requested" as const } };
+    expect(paymentState({ ...row, status: "successful" }, at)).toBe("refund_open");
+    expect(paymentState({ ...row, status: "flagged" }, at)).toBe("refund_open");
+    expect(paymentState({ ...row, status: "refunded", refunds: { status: "done" } }, at)).toBe("refunded");
   });
 });

@@ -10,8 +10,11 @@ import { indianDate } from "@/lib/pricing/price";
 import { getExpectedEndDate } from "@/lib/schedule/schedule";
 import { getPauses } from "@/lib/subscriptions/pauses";
 import { pretendPayment } from "../../actions";
-import { PaymentBadge, SubscriptionBadge, formatDay, problemText } from "../../labels";
+import { Fact, PaymentBadge, SubscriptionBadge, formatDay, problemText } from "../../labels";
+import { outletPayment } from "../../payments/actions";
 import { Pauses } from "./pauses";
+
+const canPay = (payment: string) => payment === "waiting" || payment === "failed";
 
 export default async function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
   const { db } = await requireOwner();
@@ -61,15 +64,50 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
             <Fact name="Price" value={formatPaise(s.pricePaise)} />
             <Fact name="Discount" value={s.discountPaise ? formatPaise(s.discountPaise) : "None"} />
           </dl>
-          <div>
+          <div className="flex flex-wrap items-center gap-3">
             <PaymentBadge state={s.payment} />
+            {s.paymentId && !canPay(s.payment) && s.payment !== "lapsed" && (
+              <Link className="underline underline-offset-4" href={`/admin/payments/${s.paymentId}`}>
+                Payment and refund
+              </Link>
+            )}
           </div>
           {s.problem && <p className="font-medium text-crimson">{problemText(s.problem)}</p>}
           {running.has(s.id) && <Pauses subscriptionId={s.id} today={today} {...running.get(s.id)!} />}
-          {/* The form stays after paying, so that its answer can still be read. */}
+          {/* These forms stay after paying, so that their answer can still be read. */}
+          {s.payment !== "lapsed" && s.payment !== "refunded" && (
+            <ActionForm action={outletPayment.bind(null, s.id)} className="flex flex-col gap-3">
+              {canPay(s.payment) && (
+                <details>
+                  <summary className="cursor-pointer py-2 font-semibold">Paid at the outlet</summary>
+                  <div className="flex flex-col gap-3">
+                    <p>Record this only when you have all of {formatPaise(s.pricePaise)}. The subscription starts at once.</p>
+                    <label className="field">
+                      Paid with
+                      <select name="method" defaultValue="" required>
+                        <option value="" disabled>
+                          Choose cash or UPI
+                        </option>
+                        <option value="cash">Cash</option>
+                        <option value="upi">UPI</option>
+                      </select>
+                    </label>
+                    <label className="field">
+                      UPI reference number
+                      <input name="reference" inputMode="numeric" autoComplete="off" />
+                      <span className="text-sm font-normal text-neutral-600">
+                        The 12 digits in your UPI app. Leave empty for cash. Check that the money has reached your account.
+                      </span>
+                    </label>
+                    <button className="button">Record {formatPaise(s.pricePaise)}</button>
+                  </div>
+                </details>
+              )}
+            </ActionForm>
+          )}
           {pretend && s.payment !== "lapsed" && s.payment !== "refunded" && (
             <ActionForm action={pretendPayment.bind(null, s.id)} className="flex flex-wrap items-center gap-3">
-              {(s.payment === "waiting" || s.payment === "failed") && (
+              {canPay(s.payment) && (
                 <>
                   <span className="text-sm text-neutral-600">Pretend payment:</span>
                   <button className="button" name="result" value="paid">
@@ -78,6 +116,17 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
                   <button className="button-quiet" name="result" value="failed">
                     Failed
                   </button>
+                  <button className="button-quiet" name="result" value="wrong_amount">
+                    Wrong amount
+                  </button>
+                </>
+              )}
+              {s.payment === "paid" && !s.problem && (
+                <>
+                  <span className="text-sm text-neutral-600">Pretend payment:</span>
+                  <button className="button-quiet" name="result" value="paid_again">
+                    Paid twice
+                  </button>
                 </>
               )}
             </ActionForm>
@@ -85,14 +134,5 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
         </section>
       ))}
     </>
-  );
-}
-
-function Fact({ name, value }: { name: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-sm text-neutral-600">{name}</dt>
-      <dd className="font-semibold">{value}</dd>
-    </div>
   );
 }

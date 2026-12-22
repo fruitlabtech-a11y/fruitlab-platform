@@ -23,6 +23,7 @@ const paymentRow = z.object({
   problem: z.string().nullable(),
   expires_at: z.string(),
   paid_at: z.string().nullable(),
+  refunds: z.object({ status: z.enum(["requested", "done"]) }).nullish(),
 });
 const subscriptionRow = z.object({
   id: z.string(),
@@ -33,7 +34,7 @@ const subscriptionRow = z.object({
   start_date: z.string(),
   created_at: z.string(),
   plans: z.object({ name: z.string() }),
-  payments: paymentRow.nullable(),
+  payments: paymentRow.extend({ id: z.string() }).nullable(),
   subscription_ledger: ledgerRows,
 });
 const paymentListRow = paymentRow.extend({
@@ -44,6 +45,10 @@ const paymentListRow = paymentRow.extend({
   customers: z.object({ full_name: z.string() }),
   subscriptions: z.object({ plans: z.object({ name: z.string() }) }),
 });
+
+/** A refund settles every problem except a second payment, which must still be returned. */
+const openProblem = (p: { status: string; problem: string | null }) =>
+  p.status === "refunded" && p.problem !== "paid_twice" ? null : p.problem;
 
 type Reply = { data: unknown; error: { message: string } | null };
 
@@ -83,7 +88,7 @@ export async function getCustomer(db: SupabaseClient, customerId: string, at: Da
       .from("subscriptions")
       .select(
         "id, status, total_servings, price_paid_paise, discount_paise, start_date, created_at, plans(name), " +
-          "payments(status, problem, expires_at, paid_at), subscription_ledger(entry_type, quantity)",
+          "payments(id, status, problem, expires_at, paid_at, refunds(status)), subscription_ledger(entry_type, quantity)",
       )
       .eq("customer_id", customerId)
       .order("created_at", { ascending: false }),
@@ -105,36 +110,97 @@ export async function getCustomer(db: SupabaseClient, customerId: string, at: Da
       pricePaise: row.price_paid_paise,
       discountPaise: row.discount_paise,
       startDate: row.start_date,
+      paymentId: row.payments?.id ?? null,
       payment: paymentState(row.payments, at),
-      problem: row.payments?.problem ?? null,
+      problem: row.payments && openProblem(row.payments),
     })),
   };
 }
 
+const paymentListColumns =
+  "id, customer_id, amount_paise, status, problem, expires_at, paid_at, created_at, " +
+  "customers(full_name), subscriptions(plans(name))";
+
 /** The latest orders first. */
 export async function listPayments(db: SupabaseClient, at: Date = new Date()) {
-  const rows = read(
-    "payments",
-    await db
+  const reply = await db
+    .from("payments")
+    .select(`${paymentListColumns}, refunds(status)`)
+    .order("created_at", { ascending: false })
+    .limit(LIST_LIMIT);
+  return paymentList(reply, at);
+}
+
+/** Payments that wait for the owner, however old: a decision, a second payment, or an unfinished refund. */
+export async function listOpenPayments(db: SupabaseClient, at: Date = new Date()) {
+  const [flagged, refunds] = await Promise.all([
+    db
       .from("payments")
-      .select(
-        "id, customer_id, amount_paise, status, problem, expires_at, paid_at, created_at, " +
-          "customers(full_name), subscriptions(plans(name))",
-      )
-      .order("created_at", { ascending: false })
-      .limit(LIST_LIMIT),
-    z.array(paymentListRow),
-  );
-  return rows.map((row) => ({
+      .select(`${paymentListColumns}, refunds(status)`)
+      .or("status.eq.flagged,problem.eq.paid_twice")
+      .order("created_at"),
+    db
+      .from("payments")
+      .select(`${paymentListColumns}, refunds!inner(status)`)
+      .eq("refunds.status", "requested")
+      .order("created_at"),
+  ]);
+  const all = [...paymentList(flagged, at), ...paymentList(refunds, at)];
+  return [...new Map(all.map((payment) => [payment.id, payment])).values()];
+}
+
+function paymentList(reply: Reply, at: Date) {
+  return read("payments", reply, z.array(paymentListRow)).map((row) => ({
     id: row.id,
     customerId: row.customer_id,
     customer: row.customers.full_name,
     plan: row.subscriptions.plans.name,
     amountPaise: row.amount_paise,
     state: paymentState(row, at),
-    problem: row.problem,
+    problem: openProblem(row),
     when: row.paid_at ?? row.created_at,
   }));
+}
+
+const paymentDetailRow = paymentListRow.extend({
+  amount_received_paise: z.int().nullable(),
+  method: z.string().nullable(),
+  taken_at_outlet: z.boolean(),
+  subscriptions: z.object({ status: z.string(), plans: z.object({ name: z.string() }) }),
+  refunds: z.object({ status: z.enum(["requested", "done"]), reason: z.string(), amount_paise: z.int() }).nullable(),
+});
+
+/** One payment with everything needed to decide about it. Null if there is no such payment. */
+export async function getPayment(db: SupabaseClient, paymentId: string, at: Date = new Date()) {
+  const row = read(
+    "payment",
+    await db
+      .from("payments")
+      .select(
+        "id, customer_id, amount_paise, amount_received_paise, method, taken_at_outlet, status, problem, expires_at, " +
+          "paid_at, created_at, customers(full_name), subscriptions(status, plans(name)), refunds(status, reason, amount_paise)",
+      )
+      .eq("id", paymentId)
+      .maybeSingle(),
+    paymentDetailRow.nullable(),
+  );
+  if (!row) return null;
+  return {
+    id: row.id,
+    customerId: row.customer_id,
+    customer: row.customers.full_name,
+    plan: row.subscriptions.plans.name,
+    subscriptionStatus: row.subscriptions.status,
+    duePaise: row.amount_paise,
+    receivedPaise: row.amount_received_paise,
+    method: row.method,
+    atOutlet: row.taken_at_outlet,
+    state: paymentState(row, at),
+    problem: openProblem(row),
+    orderedAt: row.created_at,
+    paidAt: row.paid_at,
+    refund: row.refunds && { reason: row.refunds.reason, amountPaise: row.refunds.amount_paise },
+  };
 }
 
 const groupRow = z.object({

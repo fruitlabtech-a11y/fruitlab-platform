@@ -6,6 +6,7 @@ const payments: Record<string, [string, string]> = {
   lapsed: ["Order ran out of time", "bg-neutral-200 text-neutral-800"],
   paid: ["Paid", "bg-green-100 text-green-900"],
   being_checked: ["Needs your decision", "bg-orange-200 text-orange-950"],
+  refund_open: ["Refund on its way", "bg-amber-100 text-amber-900"],
   refunded: ["Refunded", "bg-neutral-200 text-neutral-800"],
 };
 
@@ -44,6 +45,21 @@ const problems: Record<string, string> = {
 };
 
 export const problemText = (problem: string) => problems[problem] ?? problem;
+
+/** How the money came in. A name we do not know is shown as it is. */
+export const methodText = (method: string, atOutlet: boolean) => {
+  const name = { cash: "Cash", upi: "UPI", card: "Card", pretend: "Pretend payment" }[method] ?? method;
+  return atOutlet ? `${name} at the outlet` : name;
+};
+
+export function Fact({ name, value }: { name: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-sm text-neutral-600">{name}</dt>
+      <dd className="font-semibold">{value}</dd>
+    </div>
+  );
+}
 
 function Badge({ label }: { label: [string, string] }) {
   return <span className={`rounded-full px-3 py-1 text-sm font-semibold ${label[1]}`}>{label[0]}</span>;
