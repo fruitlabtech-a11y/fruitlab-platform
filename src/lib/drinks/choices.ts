@@ -1,6 +1,6 @@
 // Which drink each customer gets on each day. SERVER ONLY: `db` is the admin client.
 // The database holds the rules: what a plan covers, when a week closes and what is repeated
-// (supabase/migrations/0010_drink_choice.sql). `actor` comes from the session, never from the browser's data.
+// (supabase/migrations/0010_drink_choice.sql and 0011). `actor` comes from the session, never from the browser's data.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";

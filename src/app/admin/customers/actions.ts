@@ -30,9 +30,12 @@ export async function chooseWeek(subscriptionId: string, _state: FormState, data
   const { db, actor } = await requireOwner();
   const choices = Object.fromEntries([...data].filter(([day, item]) => /^\d{4}-/.test(day) && item !== ""));
   return answer(async () => {
-    const changed = await chooseDrinks(db, actor, { subscriptionId, choices });
-    refresh();
-    return changed === 0 ? "This was already saved." : `Saved for ${changed} ${changed === 1 ? "day" : "days"}.`;
+    try {
+      const changed = await chooseDrinks(db, actor, { subscriptionId, choices });
+      return changed === 0 ? "This was already saved." : `Saved for ${changed} ${changed === 1 ? "day" : "days"}.`;
+    } finally {
+      refresh(); // also after a refusal: a day may have been closed or paused since the page was opened
+    }
   });
 }
 
