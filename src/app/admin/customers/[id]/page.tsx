@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { ActionForm, MenuForm } from "@/app/form";
 import { getCustomer } from "@/lib/admin/queries";
+import { getCustomerLogin } from "@/lib/auth/customer-login";
 import { requireOwner } from "@/lib/auth/session";
 import { currentMondays, getCoveredItems, getDrinkWeek } from "@/lib/drinks/choices";
 import { getServerEnv } from "@/lib/env";
@@ -14,6 +15,7 @@ import { pretendPayment } from "../../actions";
 import { Fact, PaymentBadge, SubscriptionBadge, formatDay, problemText } from "../../labels";
 import { outletPayment } from "../../payments/actions";
 import { Drinks } from "./drinks";
+import { CustomerLogin } from "./login";
 import { Pauses } from "./pauses";
 
 const canPay = (payment: string) => payment === "waiting" || payment === "failed";
@@ -25,6 +27,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   if (!customer) notFound();
   const pretend = getServerEnv().PAYMENTS_MODE === "fake";
   const today = indianDate(new Date());
+  const loginEmail = await getCustomerLogin(db, customer.id);
   const running = new Map(
     await Promise.all(
       customer.subscriptions
@@ -140,6 +143,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           )}
         </section>
       ))}
+      {(customer.status === "active" || loginEmail) && <CustomerLogin customerId={customer.id} email={loginEmail} />}
     </>
   );
 }

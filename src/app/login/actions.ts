@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { findOwner, findStaff } from "@/lib/auth/owner";
+import { findCustomer, findOwner, findStaff } from "@/lib/auth/owner";
 import { createAdminClient, createSessionClient } from "@/lib/auth/session";
 import type { FormState } from "../form";
 
@@ -30,6 +30,7 @@ export async function login(_state: FormState, data: FormData): Promise<FormStat
   const db = createAdminClient();
   if (await findOwner(session, db)) redirect("/admin/customers");
   if (await findStaff(session, db)) redirect("/staff");
+  if (await findCustomer(session)) redirect("/my");
   await session.auth.signOut({ scope: "local" });
   return { message: "This login has no access. Ask the owner." };
 }

@@ -6,14 +6,14 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { getServerEnv } from "../env";
-import { findOwner, findStaff } from "./owner";
+import { findCustomer, findOwner, findStaff } from "./owner";
 
 /** The login cookie cannot be read by scripts in the browser. */
 export function loginCookieOptions(): CookieOptionsWithName {
   return { httpOnly: true, sameSite: "lax", path: "/", secure: getServerEnv().APP_ENV !== "local" };
 }
 
-/** Full access to the database. Use only after requireOwner() or requireStaff(). */
+/** Full access to the database. Use only after requireOwner(), requireStaff() or requireCustomer(). */
 export function createAdminClient() {
   const env = getServerEnv();
   return createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
@@ -21,7 +21,7 @@ export function createAdminClient() {
   });
 }
 
-/** Acts as the signed-in person. Used only for logging in and out and for finding out who it is. */
+/** Acts as the signed-in person: logging in and out, finding out who it is, and a customer's own records. */
 export async function createSessionClient() {
   const store = await cookies(); // first, so that the build never runs these pages without a visitor
   const env = getServerEnv();
@@ -56,4 +56,15 @@ export const requireStaff = cache(async () => {
   const staff = await findStaff(session, db);
   if (!staff) redirect("/login");
   return { db, staff };
+});
+
+/**
+ * Call first in every customer page. Read the customer's records with `mine`, which acts as the customer, so
+ * the database refuses anyone else's. Use `db` only for what is the same for everybody, such as drink names.
+ */
+export const requireCustomer = cache(async () => {
+  const mine = await createSessionClient();
+  const customer = await findCustomer(mine);
+  if (!customer) redirect("/login");
+  return { mine, db: createAdminClient(), customer };
 });

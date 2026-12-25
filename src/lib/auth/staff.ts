@@ -6,21 +6,23 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
-const password = z
+// The rules for every login, also a customer's (customer-login.ts).
+export const loginEmail = z.string().trim().toLowerCase().pipe(z.email("Enter a valid email").max(254));
+export const loginPassword = z
   .string()
   .min(10, "The password needs at least 10 characters")
   .max(72, "The password is too long");
 const newStaffSchema = z.strictObject({
   fullName: z.string().trim().min(1, "Enter their name").max(100, "The name is too long"),
-  email: z.string().trim().toLowerCase().pipe(z.email("Enter a valid email").max(254)),
-  password,
+  email: loginEmail,
+  password: loginPassword,
   outletId: z.uuid("Choose an outlet"),
 });
 
 /** The login service refused the email or password. The message may be shown. */
 export class StaffLoginError extends Error {}
 
-function loginError(what: string, error: { code?: string; status?: number }) {
+export function loginError(what: string, error: { code?: string; status?: number }) {
   if (error.code === "email_exists") return new StaffLoginError("Someone already has a login with this email");
   if (error.code === "weak_password") return new StaffLoginError("Choose a stronger password");
   // Never pass on the service's own message: it could repeat what was typed.
@@ -73,7 +75,7 @@ export async function setStaffActive(db: SupabaseClient, actor: string, input: u
 }
 
 export async function setStaffPassword(db: SupabaseClient, actor: string, input: unknown): Promise<void> {
-  const change = z.strictObject({ staffId: z.uuid(), password }).parse(input);
+  const change = z.strictObject({ staffId: z.uuid(), password: loginPassword }).parse(input);
   const { data, error } = await db
     .from("staff_users")
     .select("auth_user_id")
