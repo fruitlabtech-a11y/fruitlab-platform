@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fakeDb } from "../testing/fake-db";
-import { getCustomer, getPayment, listOpenPayments, listPayments } from "./queries";
+import { getCustomer, getPayment, listOpenPayments, listPayments, upiReference } from "./queries";
 
 const at = new Date("2026-12-21T10:00:00+05:30");
 const customer = { id: "c1", full_name: "Demo Person", mobile: "+919000000001", status: "active", outlets: { name: "Kompally" } };
@@ -88,9 +88,15 @@ describe("listOpenPayments", () => {
   });
 });
 
+it("has a UPI number only for UPI taken at the outlet", () => {
+  for (const other of ["outlet_cash_p1", "pay_123456789012", null]) {
+    expect(upiReference({ gateway_payment_id: other })).toBeNull();
+  }
+});
+
 describe("getPayment", () => {
   it("after a refund, shows only a second payment as a problem", async () => {
-    const row = { ...listed, status: "refunded", amount_received_paise: 1, method: "upi", taken_at_outlet: false, refunds: null };
+    const row = { ...listed, status: "refunded", amount_received_paise: 1, method: "upi", gateway_payment_id: "pay_1", taken_at_outlet: false, refunds: null };
     const problemOf = async (problem: string) =>
       (await getPayment(fakeDb({ payments: { data: { ...row, problem } } }).db, "p1", at))?.problem;
     await expect(problemOf("amount_mismatch")).resolves.toBeNull();
@@ -103,7 +109,8 @@ describe("getPayment", () => {
       status: "successful",
       paid_at: "2026-12-21T04:10:00+00:00",
       amount_received_paise: 362500,
-      method: "cash",
+      method: "upi",
+      gateway_payment_id: "outlet_upi_012345678901",
       taken_at_outlet: true,
       refunds: { status: "requested", reason: "Moving away", amount_paise: 362500 },
     };
@@ -112,6 +119,7 @@ describe("getPayment", () => {
       duePaise: 362500,
       receivedPaise: 362500,
       atOutlet: true,
+      upiReference: "012345678901",
       subscriptionStatus: "active",
       refund: { reason: "Moving away", amountPaise: 362500 },
     });

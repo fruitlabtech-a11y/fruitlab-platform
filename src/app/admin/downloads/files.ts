@@ -4,7 +4,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { openProblem, paymentRow } from "@/lib/admin/queries";
+import { openProblem, paymentRow, upiReference } from "@/lib/admin/queries";
 import type { Cell } from "@/lib/csv";
 import { deliveredServings, ledgerRows, servingsLeft } from "@/lib/ledger/store";
 import { formatPaise } from "@/lib/money";
@@ -101,6 +101,7 @@ const paymentFileRow = paymentRow.extend({
   amount_paise: z.int(),
   amount_received_paise: z.int().nullable(),
   method: text,
+  gateway_payment_id: text,
   taken_at_outlet: z.boolean(),
   created_at: z.string(),
   customers: person,
@@ -231,7 +232,7 @@ async function payments(db: SupabaseClient, filter: Filter, at: Date): Promise<F
   const read = await readAll(
     db,
     "payments",
-    "id, amount_paise, amount_received_paise, method, taken_at_outlet, status, problem, expires_at, paid_at, created_at, " +
+    "id, amount_paise, amount_received_paise, method, gateway_payment_id, taken_at_outlet, status, problem, expires_at, paid_at, created_at, " +
       "customers(full_name), outlets(name), subscriptions(plans(name)), refunds(status, amount_paise)",
     paymentFileRow,
     filter,
@@ -249,6 +250,7 @@ async function payments(db: SupabaseClient, filter: Filter, at: Date): Promise<F
       "Amount due (Rs)",
       "Amount received (Rs)",
       "Method",
+      "UPI reference",
       "Status",
       "Refund (Rs)",
       "Needs attention",
@@ -256,6 +258,7 @@ async function payments(db: SupabaseClient, filter: Filter, at: Date): Promise<F
     rows: all
       .map((p) => {
         const problem = openProblem(p);
+        const upi = upiReference(p);
         return [
           p.day,
           p.customers.full_name,
@@ -264,6 +267,7 @@ async function payments(db: SupabaseClient, filter: Filter, at: Date): Promise<F
           rupees(p.amount_paise),
           rupees(p.amount_received_paise),
           p.method && methodText(p.method, p.taken_at_outlet),
+          upi && `UPI ${upi}`, // as a bare number, Excel would show 4.1E+11 and drop a first 0
           paymentLabel(paymentState(p, at)),
           rupees(p.refunds?.amount_paise ?? null),
           problem && problemText(problem),

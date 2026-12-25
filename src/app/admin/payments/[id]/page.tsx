@@ -39,6 +39,7 @@ export default async function PaymentPage({ params }: { params: Promise<{ id: st
           <Fact name="Amount due" value={formatPaise(payment.duePaise)} />
           <Fact name="Amount received" value={payment.receivedPaise === null ? "Nothing yet" : received} />
           <Fact name="Paid with" value={payment.method ? methodText(payment.method, payment.atOutlet) : "–"} />
+          {payment.upiReference && <Fact name="UPI reference number" value={payment.upiReference} />}
           <Fact
             name={payment.paidAt ? "Received" : "Ordered"}
             value={formatTime(payment.paidAt ?? payment.orderedAt)}

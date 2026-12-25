@@ -4,6 +4,7 @@ import { indianDate } from "@/lib/pricing/price";
 import { addDays, isDeliveryDay } from "@/lib/schedule/calendar";
 import { getClosedDays, getDeliveryList } from "@/lib/schedule/schedule";
 import { DeliveryBadge, deliveryLabel, deliveryReasons, formatDay } from "../admin/labels";
+import { AutoRefresh } from "../auto-refresh";
 import { ActionForm } from "../form";
 import { move, report } from "./actions";
 
@@ -33,6 +34,7 @@ export default async function StaffPage({
 
   return (
     <>
+      <AutoRefresh />
       <div>
         <h1 className="text-2xl font-bold">{staff.outlet.name}</h1>
         <p className="font-semibold">{formatDay(date)}</p>
