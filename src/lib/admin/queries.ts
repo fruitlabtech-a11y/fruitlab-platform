@@ -18,7 +18,7 @@ const customerRow = z.object({
   status: z.string(),
   outlets: z.object({ name: z.string() }).nullable(),
 });
-const paymentRow = z.object({
+export const paymentRow = z.object({
   status: z.enum(["initiated", "failed", "successful", "flagged", "refunded"]),
   problem: z.string().nullable(),
   expires_at: z.string(),
@@ -47,7 +47,7 @@ const paymentListRow = paymentRow.extend({
 });
 
 /** A refund settles every problem except a second payment, which must still be returned. */
-const openProblem = (p: { status: string; problem: string | null }) =>
+export const openProblem = (p: { status: string; problem: string | null }) =>
   p.status === "refunded" && p.problem !== "paid_twice" ? null : p.problem;
 
 type Reply = { data: unknown; error: { message: string } | null };

@@ -31,8 +31,13 @@ Session notes. Update at the end of each session (see docs/09-ai-prompt-playbook
 - 2026-12-20 (session 1.9 part 3, branch session-1-9d-payments): payments waiting for the owner (accept, refund, sort out a double payment), refunds, and cash or UPI taken at the outlet; pretend "Wrong amount" and "Paid twice" buttons. New migration 0009_outlet_payments.sql with tests: CI passes (all database tests). Applied to staging on 2026-12-22; its tests pass there and left nothing behind; the security advisor shows only the 3 known warnings. It also corrects accept_flagged_payment, which lost the paid_twice warning. `npm run check` passes. The screens were tried only against a stand-in on this computer.
 - 2026-12-25: session 1.9 part 3 merged to main (pull request 11). Session 1.9 is finished.
 - 2026-12-25 (session 1.10, branch session-1-10-staff): outlet staff login, a phone screen with their outlet's deliveries for today and tomorrow, and a Staff page for the owner (add, switch off and on, set a new password). The owner's delivery list shows who made the last change. No migration, no new package. `npm run check` passes. The screens were tried only against a stand-in on this computer; on staging only the needed database rights were checked.
+- 2026-12-25: session 1.10 merged to main (pull request 12).
+- 2026-12-25 (session 1.11, branch session-1-11-downloads): a Downloads page for the owner with four CSV files (customers, subscriptions, deliveries, payments), an outlet and date filter, and totals from the same rows as the file. Every row is read, in parts of 1000. Each download is noted in the audit log. No migration, no new package. `npm run check` passes. Tried only against a stand-in on this computer.
 
 ## Next
+- Session 1.11: the owner downloads the four files on staging, opens them in Excel and compares the totals (prototype check 11).
+- Left for the prototype (docs/10): a read-only customer page (check 10), the pretend message log (check 12), and the demo run from a phone (check 14).
+- The note column of the deliveries file is free text, so it can hold whatever was typed there.
 - Session 1.10: the owner adds a practice staff member on staging and tries the phone screen (prototype checks 5, 9 and 14).
 - Staff who move to another outlet: not built. Changing an email or a name is not built either.
 - The app reads each staff member's name from the login service one by one. Fine for a small team; store the name in staff_users if the list grows.
