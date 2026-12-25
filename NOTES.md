@@ -40,10 +40,10 @@ Session notes. Update at the end of each session (see docs/09-ai-prompt-playbook
 - 2026-12-25: session 1.11b built on branch session-1-11b-drink-choice: the owner enters each customer's drinks for the week on the customer's page; the new Drinks page shows per outlet who still needs a drink; both delivery lists show the drink and what is still to make; the deliveries file has a Drink column. Migration 0010 is on staging (2026-12-25); its tests passed in GitHub's checks and on staging.
 - 2026-12-25: session 1.11b merged (pull request 15) and on the test address.
 - 2026-12-25 (owner review, branch owner-review-menus): one drink can be put on every day of a week that can still change. Menus close after a good answer, which stays under the title; they stay open when something is wrong (MenuForm in src/app/form.tsx). The customer's page shows the drinks of the week without opening a menu. No migration, no new package. Merged (pull request 16) and on the test address.
-- 2026-12-25 (branch drink-closed-days): no drink can be chosen for a closed or paused day, also not from a page that was opened before. Migration 0011 replaces only choose_drinks. NOT on staging yet; its database tests run for the first time in GitHub's checks.
+- 2026-12-25 (branch drink-closed-days): no drink can be chosen for a closed or paused day, also not from a page that was opened before. Migration 0011 replaces only choose_drinks. It is on staging (2026-12-25); its tests passed in GitHub's checks and on staging.
 
 ## Next
-- Branch drink-closed-days: push, wait for the checks, apply 0011 to staging, then merge.
+- Branch drink-closed-days: open the pull request and merge it.
 - A second subscription of the same customer does not take over the drinks of the first one: Fruit Lab chooses its first week. Look at this again when renewals are built.
 - The owner reviews the merged version by hand on the test address. Building waits until then. Fix what comes out of it first.
 - Before real customers: a paid hosting plan and a separate production project (docs/10, Gate 2).

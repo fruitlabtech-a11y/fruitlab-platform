@@ -29,7 +29,7 @@
 | 0008_reopen_day.sql | 1.9 | reopen_day, and a mark on deliveries skipped by a closure (applied to staging 2026-12-20) |
 | 0009_outlet_payments.sql | 1.9 | cash or UPI taken at the outlet, returning it, clearing a double payment (applied to staging 2026-12-22) |
 | 0010_drink_choice.sql | 1.11b | weekly drink choice, the drink on each delivery, swapping it (applied to staging 2026-12-25) |
-| 0011_no_drink_without_delivery.sql | after 1.11b | no drink can be chosen for a closed or paused day (not applied to staging yet) |
+| 0011_no_drink_without_delivery.sql | after 1.11b | no drink can be chosen for a closed or paused day (applied to staging 2026-12-25) |
 
 ## Running the tests locally
 
