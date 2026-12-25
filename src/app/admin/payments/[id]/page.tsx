@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { ActionForm } from "@/app/form";
+import { ActionForm, MenuForm } from "@/app/form";
 import { getPayment } from "@/lib/admin/queries";
 import { requireOwner } from "@/lib/auth/session";
 import { formatPaise } from "@/lib/money";
@@ -99,10 +99,10 @@ export default async function PaymentPage({ params }: { params: Promise<{ id: st
           </ActionForm>
         ))}
 
-      {(flagged || (payment.state === "paid" && ["active", "cancelled"].includes(payment.subscriptionStatus))) && (
-        <details className="card">
-          <summary className="cursor-pointer font-semibold">Refund {received}</summary>
-          <ActionForm action={refundPayment.bind(null, payment.id)} className="mt-3 flex flex-col gap-3">
+      {/* This menu stays after the refund, so that its answer can still be read. */}
+      <MenuForm action={refundPayment.bind(null, payment.id)} title={`Refund ${received}`} className="card">
+        {(flagged || (payment.state === "paid" && ["active", "cancelled"].includes(payment.subscriptionStatus))) && (
+          <>
             <p>
               {flagged
                 ? "The full amount goes back and the subscription does not start."
@@ -117,9 +117,9 @@ export default async function PaymentPage({ params }: { params: Promise<{ id: st
               <input type="checkbox" name="confirm" required />I understand that this cannot be undone
             </label>
             <button className="button">Refund {received}</button>
-          </ActionForm>
-        </details>
-      )}
+          </>
+        )}
+      </MenuForm>
       {payment.state === "paid" && !["active", "cancelled"].includes(payment.subscriptionStatus) && (
         <p>This subscription has finished, so it cannot be refunded here.</p>
       )}

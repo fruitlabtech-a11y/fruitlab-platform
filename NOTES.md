@@ -38,9 +38,11 @@ Session notes. Update at the end of each session (see docs/09-ai-prompt-playbook
 - 2026-12-25 (owner review, branch owner-review): the UPI reference number is shown on the payment's page and in the payments file. The owner's delivery list and the staff screen refresh by themselves (src/app/auto-refresh.tsx): about every 20 seconds, at once when someone comes back to the page, and not while the screen is being used.
 - 2026-12-25: pull request 14 (UPI number, automatic refresh) merged and on the test address.
 - 2026-12-25: session 1.11b built on branch session-1-11b-drink-choice: the owner enters each customer's drinks for the week on the customer's page; the new Drinks page shows per outlet who still needs a drink; both delivery lists show the drink and what is still to make; the deliveries file has a Drink column. Migration 0010 is on staging (2026-12-25); its tests passed in GitHub's checks and on staging.
+- 2026-12-25: session 1.11b merged (pull request 15) and on the test address.
+- 2026-12-25 (owner review, branch owner-review-menus): one drink can be put on every day of a week that can still change. Menus close after a good answer, which stays under the title; they stay open when something is wrong (MenuForm in src/app/form.tsx). The customer's page shows the drinks of the week without opening a menu. No migration, no new package. Not pushed yet.
 
 ## Next
-- 1.11b: open the pull request and merge it; then the owner tries the drinks on the test address.
+- Branch owner-review-menus: push, pull request and merge after the owner's yes; then the owner tries the menus and the drinks on the test address.
 - A second subscription of the same customer does not take over the drinks of the first one: Fruit Lab chooses its first week. Look at this again when renewals are built.
 - The owner reviews the merged version by hand on the test address. Building waits until then. Fix what comes out of it first.
 - Before real customers: a paid hosting plan and a separate production project (docs/10, Gate 2).

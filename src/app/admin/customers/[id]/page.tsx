@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { ActionForm } from "@/app/form";
+import { ActionForm, MenuForm } from "@/app/form";
 import { getCustomer } from "@/lib/admin/queries";
 import { requireOwner } from "@/lib/auth/session";
 import { currentMondays, getCoveredItems, getDrinkWeek } from "@/lib/drinks/choices";
@@ -86,11 +86,9 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           {running.has(s.id) && <Pauses subscriptionId={s.id} today={today} {...running.get(s.id)!.pause} />}
           {/* These forms stay after paying, so that their answer can still be read. */}
           {s.payment !== "lapsed" && s.payment !== "refunded" && (
-            <ActionForm action={outletPayment.bind(null, s.id)} className="flex flex-col gap-3">
+            <MenuForm action={outletPayment.bind(null, s.id)} title="Paid at the outlet">
               {canPay(s.payment) && (
-                <details>
-                  <summary className="cursor-pointer py-2 font-semibold">Paid at the outlet</summary>
-                  <div className="flex flex-col gap-3">
+                <>
                     <p>Record this only when you have all of {formatPaise(s.pricePaise)}. The subscription starts at once.</p>
                     <label className="field">
                       Paid with
@@ -110,10 +108,9 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
                       </span>
                     </label>
                     <button className="button">Record {formatPaise(s.pricePaise)}</button>
-                  </div>
-                </details>
+                </>
               )}
-            </ActionForm>
+            </MenuForm>
           )}
           {pretend && s.payment !== "lapsed" && s.payment !== "refunded" && (
             <ActionForm action={pretendPayment.bind(null, s.id)} className="flex flex-wrap items-center gap-3">

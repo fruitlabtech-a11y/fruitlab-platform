@@ -1,4 +1,4 @@
-import { ActionForm } from "@/app/form";
+import { ActionForm, MenuForm } from "@/app/form";
 import { addDays } from "@/lib/schedule/calendar";
 import type { getPauses } from "@/lib/subscriptions/pauses";
 import { formatDay } from "../../labels";
@@ -47,9 +47,7 @@ export function Pauses({
         </div>
       ))}
 
-      <details>
-        <summary className="cursor-pointer py-2 font-semibold">Pause deliveries</summary>
-        <ActionForm action={pause.bind(null, subscriptionId)} className="flex flex-col gap-3">
+      <MenuForm action={pause.bind(null, subscriptionId)} title="Pause deliveries">
           <label className="field">
             First day without a delivery
             <input name="startDate" type="date" min={tomorrow} required />
@@ -70,8 +68,7 @@ export function Pauses({
             A day can be paused until orders for it close the evening before. After that, skip the delivery on the
             Deliveries page.
           </p>
-        </ActionForm>
-      </details>
+      </MenuForm>
     </div>
   );
 }
