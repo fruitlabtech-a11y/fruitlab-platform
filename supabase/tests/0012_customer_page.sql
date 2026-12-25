@@ -52,7 +52,7 @@ begin
 
     -- without any filter there is exactly one of each, and it is their own
     select string_agg(full_name || ' ' || status, ',') into t from public.customers;
-    if t is distinct from case who.nr when 1 then 'Customer One active' else 'Customer Two active' end then
+    if t is distinct from (array['Customer One active', 'Customer Two active'])[who.nr] then
       raise exception 'FAIL: customer % sees the customers %', who.nr, t;
     end if;
     select count(*) into n from (
