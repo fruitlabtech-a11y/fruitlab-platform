@@ -20,6 +20,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <Link className="py-2 hover:underline" href="/admin/payments">
             Payments
           </Link>
+          <Link className="py-2 hover:underline" href="/admin/messages">
+            Messages
+          </Link>
           <Link className="py-2 hover:underline" href="/admin/plans">
             Plans
           </Link>

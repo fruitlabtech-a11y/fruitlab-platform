@@ -36,7 +36,8 @@ A starting design for PostgreSQL. It is a guide for the AI tool and the reviewer
 | `payment_events` | provider, gateway_event_id (unique), event_type, gateway_order_id, gateway_payment_id, amount_paise, payment_id, outcome, created_at | Append-only log of verified messages; prevents double processing. The full message is not stored |
 | `refunds` | payment_id (unique), amount_paise, reason, requested_by, status (requested, done), gateway_refund_id | Full refunds by the owner only |
 | `holidays` | outlet_id (nullable = all outlets), holiday_date, reason | Closed days; added through close_day() |
-| `notifications` | customer_id, channel, template, status, provider_message_id, sent_at | Communication history |
+| `notifications` | event, customer_id, subscription_id, delivery_id (empty for a payment), facts, created_at | One row per event, written by the database together with the payment or the serving (0012); append-only. Facts only, no name or number; the words are in `src/lib/messaging/templates.ts`. Later, with real sending: channel, status, provider_message_id, sent_at |
+| `message_settings` | event, active | Switches each message on or off; no screen yet |
 | `consents` | customer_id, type, granted, version, created_at | Marketing and terms |
 | `audit_logs` | actor, action, entity, entity_id, before, after, created_at | No sensitive data in payloads |
 

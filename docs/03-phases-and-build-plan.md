@@ -65,6 +65,7 @@ Goal: customers buy, pay, track and renew on their own.
 | 2.4 | Customer dashboard: status, drinks left, delivered products, payment history, due and renewal dates | Customer sees only own records (permission tests) |
 | 2.5 | Pause and renewal requests, with approval flow for exceptions | Rules follow the policy decisions |
 | 2.6 | Offer engine in admin: payday window, new-member offer, stacking rules | Offer results reportable |
+| 2.7a | Pretend message log: what customers would get for payments and deliveries; nothing is sent (prototype part of 2.7, added 2026-12-25) | One message per event; the servings left in it are right; a problem with a message stops nothing |
 | 2.7 | Notifications through the `messaging` module: payment confirmation, delivered, renewal reminder | Templates approved; opt-out honoured; delivery confirmation and balance update cannot disagree |
 | 2.8 | Terms shown at checkout and the accepted version stored | Version recorded per subscription |
 | 2.9 | Installable web app (PWA) basics | Installs on Android and iPhone home screens |

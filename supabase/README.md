@@ -30,6 +30,7 @@
 | 0009_outlet_payments.sql | 1.9 | cash or UPI taken at the outlet, returning it, clearing a double payment (applied to staging 2026-12-22) |
 | 0010_drink_choice.sql | 1.11b | weekly drink choice, the drink on each delivery, swapping it (applied to staging 2026-12-25) |
 | 0011_no_drink_without_delivery.sql | after 1.11b | no drink can be chosen for a closed or paused day (applied to staging 2026-12-25) |
+| 0012_message_log.sql | 2.7 (prototype part) | which messages a customer would get for a payment or delivery; nothing is sent (applied to staging 2026-12-25) |
 
 ## Running the tests locally
 

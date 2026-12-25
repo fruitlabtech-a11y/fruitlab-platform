@@ -59,6 +59,7 @@ TypeScript, Next.js (App Router), Tailwind CSS, PostgreSQL on Supabase, Supabase
 - `src/lib/auth/owner.ts` finds out who is signed in; `staff.ts` adds staff, switches them off and sets passwords
 - `src/lib/deliveries/staff.ts` what staff may do with a delivery
 - `src/lib/admin/queries.ts` what those screens show; `src/lib/customers/customers.ts` adds a customer
+- `src/lib/messaging/templates.ts` the words of every customer message; the database writes the facts (migration 0012). Nothing is sent yet
 - `src/app/admin/downloads/files.ts` the four files the owner can download and their totals; `src/lib/csv.ts` writes the CSV
 - `src/lib/rule-error.ts` refusals by our own database rules, whose message may be shown on a screen
 - `src/lib/payments/simulate.ts` the pretend Paid and Failed buttons

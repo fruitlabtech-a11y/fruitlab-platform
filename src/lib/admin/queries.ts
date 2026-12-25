@@ -4,6 +4,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { ledgerRows, servingsLeft } from "../ledger/store";
+import { messageSchema, messageText } from "../messaging/templates";
 import { paymentState } from "../payments/payments";
 import { currentAndUpcoming } from "../pricing/plans";
 
@@ -207,6 +208,35 @@ export async function getPayment(db: SupabaseClient, paymentId: string, at: Date
     paidAt: row.paid_at,
     refund: row.refunds && { reason: row.refunds.reason, amountPaise: row.refunds.amount_paise },
   };
+}
+
+const messageRow = z
+  .object({
+    id: z.string(),
+    customer_id: z.string(),
+    created_at: z.string(),
+    customers: z.object({ full_name: z.string() }),
+  })
+  .and(messageSchema);
+
+/** The latest messages first, in the words the customer would read. */
+export async function listMessages(db: SupabaseClient) {
+  const rows = read(
+    "messages",
+    await db
+      .from("notifications")
+      .select("id, customer_id, event, facts, created_at, customers(full_name)")
+      .order("created_at", { ascending: false })
+      .limit(LIST_LIMIT),
+    z.array(messageRow),
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    customerId: row.customer_id,
+    customer: row.customers.full_name,
+    text: messageText(row, row.customers.full_name, new Date(row.created_at)),
+    when: row.created_at,
+  }));
 }
 
 const groupRow = z.object({
