@@ -93,6 +93,7 @@ const deliveryRow = z.object({
   status: z.string(),
   reason_code: text,
   status_reason: text,
+  menu_items: named.nullable(),
   outlets: named,
   subscriptions: z.object({ customers: person, plans: named }),
 });
@@ -199,7 +200,7 @@ async function deliveries(db: SupabaseClient, filter: Filter): Promise<File> {
   const all = await readAll(
     db,
     "deliveries",
-    "id, scheduled_date, status, reason_code, status_reason, outlets(name), " +
+    "id, scheduled_date, status, reason_code, status_reason, menu_items(name), outlets(name), " +
       "subscriptions!subscription_id(customers(full_name), plans(name))",
     deliveryRow,
     filter,
@@ -207,13 +208,14 @@ async function deliveries(db: SupabaseClient, filter: Filter): Promise<File> {
   );
   const count = (status: string) => String(all.filter((d) => d.status === status).length);
   return {
-    header: ["Day", "Outlet", "Customer", "Plan", "Status", "Reason", "Note"],
+    header: ["Day", "Outlet", "Customer", "Plan", "Drink", "Status", "Reason", "Note"],
     rows: all
       .map((d) => [
         d.scheduled_date,
         d.outlets.name,
         d.subscriptions.customers.full_name,
         d.subscriptions.plans.name,
+        d.menu_items?.name ?? null,
         deliveryLabel(d.status),
         d.reason_code && (deliveryReasons[d.reason_code] ?? d.reason_code),
         d.status_reason,

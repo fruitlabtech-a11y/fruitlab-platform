@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireOwner } from "@/lib/auth/session";
 import { undoDelivery, updateDelivery } from "@/lib/deliveries/workflow";
+import { setDeliveryDrink } from "@/lib/drinks/choices";
 import { makeDailyList } from "@/lib/schedule/schedule";
 import type { FormState } from "../../form";
 import { answer } from "../explain";
@@ -27,6 +28,20 @@ export async function moveDelivery(deliveryId: string, _state: FormState, data: 
     const changed = await updateDelivery(db, actor, { deliveryId, to });
     revalidatePath(PATH);
     return changed ? `Saved: ${deliveryLabel(to)}.` : "This was already saved.";
+  });
+}
+
+/** The first drink of a delivery, or another one with a reason. */
+export async function changeDrink(deliveryId: string, _state: FormState, data: FormData): Promise<FormState> {
+  const { db, actor } = await requireOwner();
+  return answer(async () => {
+    const changed = await setDeliveryDrink(db, actor, {
+      deliveryId,
+      itemId: data.get("item"),
+      reason: data.get("reason") ?? undefined,
+    });
+    revalidatePath(PATH);
+    return changed ? "Drink saved." : "It already had this drink.";
   });
 }
 

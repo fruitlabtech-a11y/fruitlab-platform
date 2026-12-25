@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireOwner } from "@/lib/auth/session";
+import { chooseDrinks } from "@/lib/drinks/choices";
 import { cancelPause, changeReturnDate, pauseSubscription } from "@/lib/subscriptions/pauses";
 import type { FormState } from "../../form";
 import { answer } from "../explain";
@@ -21,6 +22,17 @@ export async function pause(subscriptionId: string, _state: FormState, data: For
     });
     refresh();
     return "Paused.";
+  });
+}
+
+/** Each day is a field with its date as the name. A day left empty stays as it is. */
+export async function chooseWeek(subscriptionId: string, _state: FormState, data: FormData): Promise<FormState> {
+  const { db, actor } = await requireOwner();
+  const choices = Object.fromEntries([...data].filter(([day, item]) => /^\d{4}-/.test(day) && item !== ""));
+  return answer(async () => {
+    const changed = await chooseDrinks(db, actor, { subscriptionId, choices });
+    refresh();
+    return changed === 0 ? "This was already saved." : `Saved for ${changed} ${changed === 1 ? "day" : "days"}.`;
   });
 }
 

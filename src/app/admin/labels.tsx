@@ -85,6 +85,10 @@ export const formatDay = (date: string) =>
     year: "numeric",
   });
 
+/** When the choice of drinks for a week ends, such as "The choice closes 27 Dec 2026, 8:00 pm." */
+export const closesText = (closesAt: string, now: Date = new Date()) =>
+  `The choice ${new Date(closesAt) > now ? "closes" : "closed"} ${formatTime(closesAt)}.`;
+
 /** A stored moment, in Indian time. */
 export const formatTime = (moment: string) =>
   new Date(moment).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });

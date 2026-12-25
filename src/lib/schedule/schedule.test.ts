@@ -55,19 +55,20 @@ describe("generateDailyLists", () => {
 });
 
 describe("getDeliveryList", () => {
-  it("shows who gets a delivery and from which plan, with the drink empty for now", async () => {
+  it("shows who gets a delivery and from which plan, with the drink and who changed it", async () => {
     const row = {
       id: "d1",
       status: "scheduled",
       reason_code: null,
       status_reason: null,
-      menu_items: null,
+      menu_item_id: "i1",
+      menu_items: { name: "Melon" },
       delivery_status_history: [
-        { actor_auth_user_id: "staff-1", created_at: "2026-12-22T03:00:00+00:00" },
-        { actor_auth_user_id: "staff-2", created_at: "2026-12-22T04:00:00+00:00" },
+        { from_status: "scheduled", to_status: "scheduled", note: "Drink changed from Mango to Melon: No mango", actor_auth_user_id: "staff-1", created_at: "2026-12-22T03:00:00+00:00" },
+        { from_status: "scheduled", to_status: "prepared", note: null, actor_auth_user_id: "staff-2", created_at: "2026-12-22T04:00:00+00:00" },
       ],
       subscriptions: {
-        plans: { name: "Drink Monthly" },
+        plans: { id: "p1", name: "Drink Monthly" },
         customers: {
           id: "c1",
           full_name: "Test Person",
@@ -90,8 +91,11 @@ describe("getDeliveryList", () => {
         customerName: "Test Person",
         mobile: "+919876543210",
         address: "1 Test Street, 500089",
+        planId: "p1",
         planName: "Drink Monthly",
-        itemName: null,
+        itemId: "i1",
+        itemName: "Melon",
+        drinkNote: "Drink changed from Mango to Melon: No mango",
         lastStep: { actor: "staff-2", at: "2026-12-22T04:00:00+00:00" },
       },
     ]);

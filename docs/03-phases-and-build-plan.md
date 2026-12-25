@@ -43,6 +43,7 @@ Goal: the owner and outlet staff run subscriptions, deliveries and balances in t
 | 1.9 | Admin dashboard: customers, subscriptions, payments, today's deliveries, pauses | Owner can complete each task without the database console |
 | 1.10 | Limited outlet-staff login and mobile delivery-confirmation screen | Staff see only their outlet; unauthorised access test passes |
 | 1.11 | Exports (CSV and Excel) for customers, subscriptions, deliveries, payments | Totals match the screen |
+| 1.11b | Weekly drink choice: entered by the owner, repeated when nothing is chosen, shown on the delivery lists (added 2026-12-25) | A chosen drink appears on that day's list; a closed week cannot be changed; a swap is recorded |
 | 1.12 | Data migration: import script, imported-data flag, reconciliation report (see migration skill) | All reconciliation counts match the registers |
 | 1.13 | Backups: nightly export to owner-owned storage, restore test into a fresh Postgres | Restore works and balances match |
 | 1.14 | Security review of payments, access rules and balance logic (second AI, then independent reviewer) | Findings fixed and retested |

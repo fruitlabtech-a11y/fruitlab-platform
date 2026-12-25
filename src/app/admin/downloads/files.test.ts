@@ -109,12 +109,13 @@ describe("the files", () => {
       status: "failed",
       reason_code: "late",
       status_reason: "Rain",
+      menu_items: { name: "Mango" },
       outlets: kompally,
       subscriptions: { customers: asha, plans: plan },
     };
     const { db, calls } = pages("deliveries", [row]);
     const file = await readFile(db, "deliveries", filter);
-    expect(file.rows).toEqual([["2026-12-22", "Kompally", "Demo Asha", "Drink Monthly", "Failed", "Too late", "Rain"]]);
+    expect(file.rows).toEqual([["2026-12-22", "Kompally", "Demo Asha", "Drink Monthly", "Mango", "Failed", "Too late", "Rain"]]);
     expect(file.totals).toContainEqual(["Failed", "1"]);
     expect(calls).toContain('deliveries.gte("scheduled_date","2026-12-01")');
     expect(calls).toContain('deliveries.lte("scheduled_date","2026-12-25")');
