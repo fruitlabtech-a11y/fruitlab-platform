@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { addCustomerLogin, setCustomerPassword } from "@/lib/auth/customer-login";
 import { requireOwner } from "@/lib/auth/session";
 import { chooseDrinks } from "@/lib/drinks/choices";
 import { cancelPause, changeReturnDate, pauseSubscription } from "@/lib/subscriptions/pauses";
@@ -10,6 +11,23 @@ import { answer } from "../explain";
 const refresh = () => revalidatePath("/admin/customers/[id]", "page");
 /** An empty date means paused until the customer chooses to restart. */
 const returnDay = (data: FormData) => data.get("returnDate") || null;
+
+export async function addLogin(customerId: string, _state: FormState, data: FormData): Promise<FormState> {
+  const { db, actor } = await requireOwner();
+  return answer(async () => {
+    await addCustomerLogin(db, actor, { customerId, email: data.get("email"), password: data.get("password") });
+    refresh();
+    return "Login made. They can log in now.";
+  });
+}
+
+export async function changeLoginPassword(customerId: string, _state: FormState, data: FormData): Promise<FormState> {
+  const { db, actor } = await requireOwner();
+  return answer(async () => {
+    await setCustomerPassword(db, actor, { customerId, password: data.get("password") });
+    return "New password saved.";
+  });
+}
 
 export async function pause(subscriptionId: string, _state: FormState, data: FormData): Promise<FormState> {
   const { db, actor } = await requireOwner();

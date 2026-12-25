@@ -1,4 +1,4 @@
-// Finds out who the signed-in person is: the owner, outlet staff, or neither. SERVER ONLY: `db` is the
+// Finds out who the signed-in person is: the owner, outlet staff, a customer, or nobody we know. SERVER ONLY: `db` is the
 // admin client. `session` is the client that holds the login cookie; getUser() asks the login service, so
 // an edited or cancelled cookie does not count.
 
@@ -38,4 +38,20 @@ export async function findStaff(session: SupabaseClient, db: SupabaseClient) {
   const person = await findActive(session, db);
   if (person?.role !== "outlet_staff" || !person.outlet) return null;
   return { actor: person.actor, outlet: person.outlet };
+}
+
+const customerRow = z.object({ id: z.string(), full_name: z.string(), status: z.string() }).nullable();
+
+/** Returns the customer this login belongs to, or null for everyone else. Reads with the person's own login. */
+export async function findCustomer(session: SupabaseClient) {
+  const { data } = await session.auth.getUser();
+  if (!data.user) return null;
+  const result = await session
+    .from("customers")
+    .select("id, full_name, status")
+    .eq("auth_user_id", data.user.id)
+    .maybeSingle();
+  if (result.error) throw new Error(`Could not read the customer: ${result.error.message}`);
+  const customer = customerRow.parse(result.data);
+  return customer?.status === "active" ? { id: customer.id, name: customer.full_name } : null;
 }

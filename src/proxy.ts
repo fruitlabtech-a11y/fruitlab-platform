@@ -1,5 +1,5 @@
-// Renews the login cookie before an owner or staff page loads, and sends people without a login to the login page.
-// This is only a first filter: each page and action checks who it is itself (requireOwner or requireStaff).
+// Renews the login cookie before an owner, staff or customer page loads, and sends people without a login to the login page.
+// This is only a first filter: each page and action checks who it is itself (requireOwner, requireStaff or requireCustomer).
 
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
@@ -26,4 +26,4 @@ export async function proxy(request: NextRequest) {
   return data ? response : NextResponse.redirect(new URL("/login", request.url));
 }
 
-export const config = { matcher: ["/admin", "/admin/:path*", "/staff", "/staff/:path*"] };
+export const config = { matcher: ["/admin", "/admin/:path*", "/staff", "/staff/:path*", "/my", "/my/:path*"] };

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
 import { fakeDb } from "../testing/fake-db";
-import { findOwner, findStaff } from "./owner";
+import { findCustomer, findOwner, findStaff } from "./owner";
 
 const signedIn = (id: string | null) =>
   ({ auth: { getUser: async () => ({ data: { user: id ? { id } : null } }) } }) as unknown as SupabaseClient;
@@ -62,10 +62,39 @@ describe("findStaff", () => {
   });
 });
 
+describe("findCustomer", () => {
+  const customer = { id: "c1", full_name: "Demo Asha", status: "active" };
+  const find = (data: unknown, id: string | null = "u1") => {
+    const { db, calls } = fakeDb({ customers: { data } });
+    return { calls, result: findCustomer(Object.assign(db, signedIn(id))) };
+  };
+
+  it("returns the customer of this login, read with that login", async () => {
+    const { result, calls } = find(customer);
+    await expect(result).resolves.toEqual({ id: "c1", name: "Demo Asha" });
+    expect(calls).toContain('customers.eq("auth_user_id","u1")');
+  });
+
+  it.each([
+    ["someone who is not a customer", null],
+    ["a blocked customer", { ...customer, status: "blocked" }],
+    ["an inactive customer", { ...customer, status: "inactive" }],
+  ])("refuses %s", async (_who, data) => {
+    await expect(find(data).result).resolves.toBeNull();
+  });
+
+  it("refuses someone who is not signed in, without asking the database", async () => {
+    const { result, calls } = find(customer, null);
+    await expect(result).resolves.toBeNull();
+    expect(calls).toEqual([]);
+  });
+});
+
 // Pages, actions and downloads can each be reached directly, so each one must check for itself.
 describe.each([
   ["src/app/admin", "await requireOwner()"],
   ["src/app/staff", "await requireStaff()"],
+  ["src/app/my", "await requireCustomer()"],
 ])("every page and action in %s checks who it is", (folder, check) => {
   const root = join(process.cwd(), folder);
   const files = readdirSync(root, { recursive: true, encoding: "utf8" });

@@ -62,6 +62,7 @@ Goal: customers buy, pay, track and renew on their own.
 | 2.1 | OTP login through the `auth` module and Send SMS hook (provider choice recorded) | OTP arrives on Jio, Airtel and Vi test numbers; rate limits work; duplicate accounts impossible |
 | 2.2 | Product and plan pages in brand style | Mobile layout reviewed on real phones |
 | 2.3 | Checkout: choose plan, outlet and address, show server-calculated price, pay with Razorpay | Browser never sends an amount; abandoned pending subscriptions time out |
+| 2.4a | Read-only customer page: plan, servings left, pauses and deliveries, with an email login the owner makes (prototype part of 2.4, added 2026-12-25) | A customer sees only their own records and nothing internal |
 | 2.4 | Customer dashboard: status, drinks left, delivered products, payment history, due and renewal dates | Customer sees only own records (permission tests) |
 | 2.5 | Pause and renewal requests, with approval flow for exceptions | Rules follow the policy decisions |
 | 2.6 | Offer engine in admin: payday window, new-member offer, stacking rules | Offer results reportable |
