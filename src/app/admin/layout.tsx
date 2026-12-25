@@ -23,6 +23,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <Link className="py-2 hover:underline" href="/admin/closed-days">
             Closed days
           </Link>
+          <Link className="py-2 hover:underline" href="/admin/staff">
+            Staff
+          </Link>
         </nav>
         <form action={logout} className="ml-auto">
           <button className="py-2 font-semibold underline-offset-4 hover:underline">Log out</button>

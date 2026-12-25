@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
 import { fakeDb } from "../testing/fake-db";
-import { findOwner } from "./owner";
+import { findOwner, findStaff } from "./owner";
 
 const signedIn = (id: string | null) =>
   ({ auth: { getUser: async () => ({ data: { user: id ? { id } : null } }) } }) as unknown as SupabaseClient;
@@ -36,18 +36,47 @@ describe("findOwner", () => {
   });
 });
 
+describe("findStaff", () => {
+  const outlets = { id: "outlet-a", name: "Kompally" };
+  const find = (data: unknown, id: string | null = "u1") =>
+    findStaff(signedIn(id), fakeDb({ staff_users: { data } }).db);
+
+  it("returns outlet staff with their one outlet", async () => {
+    await expect(find({ role: "outlet_staff", active: true, outlets })).resolves.toEqual({
+      actor: "u1",
+      outlet: outlets,
+    });
+  });
+
+  it.each([
+    ["a customer or stranger", null],
+    ["the owner, who has their own screens", { role: "owner", active: true, outlets: null }],
+    ["staff who were switched off", { role: "outlet_staff", active: false, outlets }],
+    ["staff without an outlet", { role: "outlet_staff", active: true, outlets: null }],
+  ])("refuses %s", async (_who, data) => {
+    await expect(find(data)).resolves.toBeNull();
+  });
+
+  it("refuses someone who is not signed in", async () => {
+    await expect(find({ role: "outlet_staff", active: true, outlets }, null)).resolves.toBeNull();
+  });
+});
+
 // Pages and actions can each be reached directly, so each one must check for itself.
-describe("every admin page and action checks for the owner", () => {
-  const root = join(process.cwd(), "src/app/admin");
+describe.each([
+  ["src/app/admin", "await requireOwner()"],
+  ["src/app/staff", "await requireStaff()"],
+])("every page and action in %s checks who it is", (folder, check) => {
+  const root = join(process.cwd(), folder);
   const files = readdirSync(root, { recursive: true, encoding: "utf8" });
 
   it.each(files.filter((file) => file.endsWith("page.tsx")))("page %s", (file) => {
-    expect(readFileSync(join(root, file), "utf8")).toContain("await requireOwner()");
+    expect(readFileSync(join(root, file), "utf8")).toContain(check);
   });
 
   it.each(files.filter((file) => file.endsWith("actions.ts")))("actions in %s", (file) => {
     const actions = readFileSync(join(root, file), "utf8").split("export async function ").slice(1);
     expect(actions.length).toBeGreaterThan(0);
-    for (const action of actions) expect(action).toContain("await requireOwner()");
+    for (const action of actions) expect(action).toContain(check);
   });
 });

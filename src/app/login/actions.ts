@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { findOwner } from "@/lib/auth/owner";
+import { findOwner, findStaff } from "@/lib/auth/owner";
 import { createAdminClient, createSessionClient } from "@/lib/auth/session";
 import type { FormState } from "../form";
 
@@ -27,11 +27,11 @@ export async function login(_state: FormState, data: FormData): Promise<FormStat
     console.error("Login failed:", cause);
     return { message: "Login is not working right now. Wait a minute and try again." };
   }
-  if (!(await findOwner(session, createAdminClient()))) {
-    await session.auth.signOut({ scope: "local" });
-    return { message: "This login is not set up as the owner" };
-  }
-  redirect("/admin/customers");
+  const db = createAdminClient();
+  if (await findOwner(session, db)) redirect("/admin/customers");
+  if (await findStaff(session, db)) redirect("/staff");
+  await session.auth.signOut({ scope: "local" });
+  return { message: "This login has no access. Ask the owner." };
 }
 
 export async function logout(): Promise<void> {

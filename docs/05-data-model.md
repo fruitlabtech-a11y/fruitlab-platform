@@ -18,7 +18,7 @@ A starting design for PostgreSQL. It is a guide for the AI tool and the reviewer
 |---|---|---|
 | `outlets` | name, location, contact, operating_hours, daily_cutoff (8 PM), active | Puppalaguda, Kompally first |
 | `customers` | full_name, mobile (unique), whatsapp, email, address fields, outlet_id, auth_user_id (nullable), status, registered_at | One profile per mobile number |
-| `staff_users` | auth_user_id, role, outlet_id | Owner, outlet_staff first |
+| `staff_users` | auth_user_id, role, outlet_id | Owner, outlet_staff first. The person's name is kept with their login (app_metadata), which only the server can change |
 | `subscription_types` | name, description, active | What a customer subscribes to: Drink, Fruit bowl, later others |
 | `menu_items` | category, name, ingredients, price_paise (walk-in), active | The menu |
 | `subscription_type_items` | subscription_type_id, menu_item_id | Which items belong to a type |

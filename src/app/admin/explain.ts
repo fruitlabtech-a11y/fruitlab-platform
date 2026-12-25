@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { StaffLoginError } from "@/lib/auth/staff";
 import { MobileInUseError } from "@/lib/customers/customers";
 import { NameInUseError, PriceInThePastError } from "@/lib/pricing/plans";
 import { PlanNotOnSaleError } from "@/lib/pricing/quote";
@@ -14,6 +15,7 @@ const clear = [
   PlanNotOnSaleError,
   CustomerCannotBuyError,
   RuleError,
+  StaffLoginError,
 ];
 
 /** A message the owner can act on. Unexpected errors are logged and not shown. */
