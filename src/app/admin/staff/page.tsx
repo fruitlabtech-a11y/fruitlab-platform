@@ -1,4 +1,4 @@
-import { ActionForm } from "@/app/form";
+import { ActionForm, MenuForm } from "@/app/form";
 import { listOutlets } from "@/lib/admin/queries";
 import { requireOwner } from "@/lib/auth/session";
 import { listStaff } from "@/lib/auth/staff";
@@ -28,13 +28,14 @@ export default async function StaffPage() {
           >
             <button className="button-quiet">{person.active ? "Switch off" : "Switch on again"}</button>
           </ActionForm>
-          <details>
-            <summary className="cursor-pointer py-2 text-sm font-semibold">Set a new password</summary>
-            <ActionForm action={changePassword.bind(null, person.id)} className="flex flex-col gap-3">
-              <PasswordField />
-              <button className="button-quiet">Save password</button>
-            </ActionForm>
-          </details>
+          <MenuForm
+            action={changePassword.bind(null, person.id)}
+            title="Set a new password"
+            titleClass="py-2 text-sm font-semibold"
+          >
+            <PasswordField />
+            <button className="button-quiet">Save password</button>
+          </MenuForm>
         </section>
       ))}
 

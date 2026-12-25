@@ -6,7 +6,7 @@ import { getClosedDays, getDeliveryList } from "@/lib/schedule/schedule";
 import { DeliveryBadge, deliveryLabel, deliveryReasons, formatDay } from "../admin/labels";
 import { AutoRefresh } from "../auto-refresh";
 import { NO_DRINK, StillToMake } from "../drinks";
-import { ActionForm } from "../form";
+import { ActionForm, MenuForm } from "../form";
 import { move, report } from "./actions";
 
 type Delivery = Awaited<ReturnType<typeof getDeliveryList>>[number];
@@ -96,7 +96,7 @@ function DeliveryCard({ delivery: d, tomorrow }: { delivery: Delivery; tomorrow:
         </a>
       )}
 
-      {/* The form stays after the last step, so that its answer can still be read. */}
+      {/* The forms stay after the last step, so that their answer can still be read. */}
       <ActionForm action={move.bind(null, d.deliveryId)} className="flex flex-col gap-3">
         {next.map((step) => (
           <button key={step} className={`${step === "delivered" ? "button" : "button-quiet"} min-h-14 text-lg`} name="to" value={step}>
@@ -105,10 +105,9 @@ function DeliveryCard({ delivery: d, tomorrow }: { delivery: Delivery; tomorrow:
         ))}
       </ActionForm>
 
-      {d.status in steps && !tomorrow && (
-        <details>
-          <summary className="cursor-pointer py-3 font-semibold">Something went wrong</summary>
-          <ActionForm action={report.bind(null, d.deliveryId)} className="flex flex-col gap-3">
+      <MenuForm action={report.bind(null, d.deliveryId)} title="Something went wrong" titleClass="py-3 font-semibold">
+        {d.status in steps && !tomorrow && (
+          <>
             <label className="field">
               What happened
               <select name="what" defaultValue="" required>
@@ -127,9 +126,9 @@ function DeliveryCard({ delivery: d, tomorrow }: { delivery: Delivery; tomorrow:
               <input name="note" maxLength={500} autoComplete="off" />
             </label>
             <button className="button-quiet">Save</button>
-          </ActionForm>
-        </details>
-      )}
+          </>
+        )}
+      </MenuForm>
     </section>
   );
 }

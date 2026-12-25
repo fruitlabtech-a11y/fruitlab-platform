@@ -2,7 +2,7 @@ import Link from "next/link";
 import { z } from "zod";
 import { AutoRefresh } from "@/app/auto-refresh";
 import { DrinkSelect, NO_DRINK, StillToMake } from "@/app/drinks";
-import { ActionForm } from "@/app/form";
+import { ActionForm, MenuForm } from "@/app/form";
 import { listOutlets } from "@/lib/admin/queries";
 import { requireOwner } from "@/lib/auth/session";
 import { listStaff } from "@/lib/auth/staff";
@@ -154,12 +154,14 @@ function DeliveryCard({
         </ActionForm>
       )}
 
-      {d.status === "scheduled" && (
-        <details>
-          <summary className="cursor-pointer py-2 text-sm font-semibold">
-            {d.itemId ? "Change the drink" : "Choose the drink"}
-          </summary>
-          <ActionForm action={changeDrink.bind(null, d.deliveryId)} className="flex flex-col gap-3">
+      {/* These menus stay after their last step, so that their answer can still be read. */}
+      <MenuForm
+        action={changeDrink.bind(null, d.deliveryId)}
+        title={d.itemId ? "Change the drink" : "Choose the drink"}
+        titleClass="py-2 text-sm font-semibold"
+      >
+        {d.status === "scheduled" && (
+          <>
             <label className="field">
               Drink
               <DrinkSelect name="item" items={items} empty="Choose a drink" required />
@@ -174,14 +176,17 @@ function DeliveryCard({
               </label>
             )}
             <button className="button-quiet">Save drink</button>
-          </ActionForm>
-        </details>
-      )}
+          </>
+        )}
+      </MenuForm>
 
-      {(steps.length > 0 || canSkip) && (
-        <details>
-          <summary className="cursor-pointer py-2 text-sm font-semibold">Something went wrong</summary>
-          <ActionForm action={reportProblem.bind(null, d.deliveryId)} className="flex flex-col gap-3">
+      <MenuForm
+        action={reportProblem.bind(null, d.deliveryId)}
+        title="Something went wrong"
+        titleClass="py-2 text-sm font-semibold"
+      >
+        {(steps.length > 0 || canSkip) && (
+          <>
             <label className="field">
               What happened
               <select name="what" defaultValue="" required>
@@ -208,14 +213,13 @@ function DeliveryCard({
               <input name="note" maxLength={500} autoComplete="off" />
             </label>
             <button className="button-quiet">Save</button>
-          </ActionForm>
-        </details>
-      )}
+          </>
+        )}
+      </MenuForm>
 
-      {d.status === "delivered" && (
-        <details>
-          <summary className="cursor-pointer py-2 text-sm font-semibold">Undo</summary>
-          <ActionForm action={undo.bind(null, d.deliveryId)} className="flex flex-col gap-3">
+      <MenuForm action={undo.bind(null, d.deliveryId)} title="Undo" titleClass="py-2 text-sm font-semibold">
+        {d.status === "delivered" && (
+          <>
             <p className="text-sm">
               The serving is given back and this delivery becomes skipped. It cannot be marked delivered again for this
               day.
@@ -225,9 +229,9 @@ function DeliveryCard({
               <input name="reason" maxLength={500} autoComplete="off" required />
             </label>
             <button className="button-quiet">Undo this delivery</button>
-          </ActionForm>
-        </details>
-      )}
+          </>
+        )}
+      </MenuForm>
     </section>
   );
 }
