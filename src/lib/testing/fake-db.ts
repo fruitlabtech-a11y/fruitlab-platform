@@ -23,7 +23,7 @@ export function fakeDb(results: Record<string, Result | Result[]>) {
       then: (resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) =>
         Promise.resolve(resultFor(table)).then(resolve, reject),
     };
-    const methods = ["select", "insert", "update", "upsert", "delete", "eq", "lt", "is", "in", "or", "not", "gte", "lte", "order", "limit", "maybeSingle", "single"];
+    const methods = ["select", "insert", "update", "upsert", "delete", "eq", "gt", "lt", "is", "in", "or", "not", "gte", "lte", "order", "limit", "maybeSingle", "single"];
     for (const method of methods) {
       query[method] = (...args: unknown[]) => {
         record(`${table}.${method}`, args);

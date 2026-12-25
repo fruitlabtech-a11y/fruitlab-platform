@@ -71,6 +71,8 @@ export const SubscriptionBadge = ({ status }: { status: string }) => (
 );
 
 export const DeliveryBadge = ({ status }: { status: string }) => <Badge label={deliveries[status] ?? [status, ""]} />;
+export const paymentLabel = (state: string) => payments[state]?.[0] ?? state;
+export const subscriptionLabel = (status: string) => subscriptions[status]?.[0] ?? status;
 export const deliveryLabel = (status: string) => deliveries[status]?.[0] ?? status;
 
 /** A stored date (YYYY-MM-DD), such as "Tue, 29 Dec 2026". */

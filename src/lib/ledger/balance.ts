@@ -32,6 +32,11 @@ export function remainingServings(entries: readonly LedgerEntry[]): number {
   return entries.reduce((sum, e) => sum + e.quantity, 0);
 }
 
+/** Servings used by deliveries, without the ones that were given back. */
+export function deliveredServings(entries: readonly LedgerEntry[]): number {
+  return entries.reduce((sum, e) => (e.type.startsWith("delivery_") ? sum - e.quantity : sum), 0);
+}
+
 /** Checks one entry against the entry rules. Throws LedgerRuleError if invalid. */
 export function assertEntryValid(entry: LedgerEntry): void {
   if (!Number.isInteger(entry.quantity) || entry.quantity === 0) {

@@ -6,7 +6,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { remainingServings } from "./balance";
+import * as balance from "./balance";
 
 /** Entries as the database returns them. */
 export const ledgerRows = z.array(
@@ -32,9 +32,11 @@ export type SubscriptionStatus =
   | "refund_pending"
   | "refunded";
 
-export function servingsLeft(rows: z.infer<typeof ledgerRows>): number {
-  return remainingServings(rows.map((row) => ({ type: row.entry_type, quantity: row.quantity })));
-}
+const entries = (rows: z.infer<typeof ledgerRows>) =>
+  rows.map((row) => ({ type: row.entry_type, quantity: row.quantity }));
+
+export const servingsLeft = (rows: z.infer<typeof ledgerRows>) => balance.remainingServings(entries(rows));
+export const deliveredServings = (rows: z.infer<typeof ledgerRows>) => balance.deliveredServings(entries(rows));
 
 export async function getRemainingServings(db: SupabaseClient, subscriptionId: string): Promise<number> {
   const { data, error } = await db

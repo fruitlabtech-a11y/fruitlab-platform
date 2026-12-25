@@ -62,7 +62,7 @@ describe("findStaff", () => {
   });
 });
 
-// Pages and actions can each be reached directly, so each one must check for itself.
+// Pages, actions and downloads can each be reached directly, so each one must check for itself.
 describe.each([
   ["src/app/admin", "await requireOwner()"],
   ["src/app/staff", "await requireStaff()"],
@@ -74,8 +74,8 @@ describe.each([
     expect(readFileSync(join(root, file), "utf8")).toContain(check);
   });
 
-  it.each(files.filter((file) => file.endsWith("actions.ts")))("actions in %s", (file) => {
-    const actions = readFileSync(join(root, file), "utf8").split("export async function ").slice(1);
+  it.each(files.filter((file) => /(actions|route)\.ts$/.test(file)))("actions in %s", (file) => {
+    const actions = readFileSync(join(root, file), "utf8").split(/^export (?:async function|const) /m).slice(1);
     expect(actions.length).toBeGreaterThan(0);
     for (const action of actions) expect(action).toContain(check);
   });
