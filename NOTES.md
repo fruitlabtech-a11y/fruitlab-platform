@@ -29,9 +29,14 @@ Session notes. Update at the end of each session (see docs/09-ai-prompt-playbook
 - 2026-12-20 (session 1.9 part 2, branch session-1-9c-deliveries): screens for deliveries (make the list, steps, problems, undo), pauses on the customer page with the expected last delivery, and closed days (close and reopen). New migration 0008_reopen_day.sql: CI passes, applied to staging on 2026-12-20, its tests pass there and left nothing behind. `npm run check` passes. The screens were tried only against a stand-in on this computer.
 - 2026-12-20: session 1.9 part 2 merged to main (pull request 10).
 - 2026-12-20 (session 1.9 part 3, branch session-1-9d-payments): payments waiting for the owner (accept, refund, sort out a double payment), refunds, and cash or UPI taken at the outlet; pretend "Wrong amount" and "Paid twice" buttons. New migration 0009_outlet_payments.sql with tests: CI passes (all database tests). Applied to staging on 2026-12-22; its tests pass there and left nothing behind; the security advisor shows only the 3 known warnings. It also corrects accept_flagged_payment, which lost the paid_twice warning. `npm run check` passes. The screens were tried only against a stand-in on this computer.
+- 2026-12-25: session 1.9 part 3 merged to main (pull request 11). Session 1.9 is finished.
+- 2026-12-25 (session 1.10, branch session-1-10-staff): outlet staff login, a phone screen with their outlet's deliveries for today and tomorrow, and a Staff page for the owner (add, switch off and on, set a new password). The owner's delivery list shows who made the last change. No migration, no new package. `npm run check` passes. The screens were tried only against a stand-in on this computer; on staging only the needed database rights were checked.
 
 ## Next
-- Session 1.9 part 3: try the payment screens on staging (practice data only), then open the pull request.
+- Session 1.10: the owner adds a practice staff member on staging and tries the phone screen (prototype checks 5, 9 and 14).
+- Staff who move to another outlet: not built. Changing an email or a name is not built either.
+- The app reads each staff member's name from the login service one by one. Fine for a small team; store the name in staff_users if the list grows.
+- Session 1.9 part 3 is merged; the payment screens are still to be tried on staging by the owner (practice data only).
 - The type check keeps a cache (tsconfig.tsbuildinfo) that once hid an error on 2026-12-20. If in doubt: `npx tsc --noEmit --incremental false`. The production build and CI check from scratch.
 - Owner: reset the `fruitlab-staging` database password in the Supabase dashboard and store it in the password manager; delete the Seoul project.
 - service_role has full rights on the 0001 tables on staging, including update, delete and truncate on audit_logs (triggers block update and delete). Check truncate and tighten in the session 1.14 security review.

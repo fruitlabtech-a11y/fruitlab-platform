@@ -53,6 +53,9 @@ TypeScript, Next.js (App Router), Tailwind CSS, PostgreSQL on Supabase, Supabase
 - `src/lib/pricing/plans.ts` sets up subscription groups, plans and prices (a new price is a new row)
 - `src/lib/pricing/price.ts` the single place that applies offers; `quote.ts` looks up the price on the server
 - `src/app/admin/` the owner's screens; every page and action starts with `requireOwner()` from `src/lib/auth/session.ts` (a test checks this)
+- `src/app/staff/` the outlet staff screen; every page and action starts with `requireStaff()` (the same test checks this)
+- `src/lib/auth/owner.ts` finds out who is signed in; `staff.ts` adds staff, switches them off and sets passwords
+- `src/lib/deliveries/staff.ts` what staff may do with a delivery
 - `src/lib/admin/queries.ts` what those screens show; `src/lib/customers/customers.ts` adds a customer
 - `src/lib/rule-error.ts` refusals by our own database rules, whose message may be shown on a screen
 - `src/lib/payments/simulate.ts` the pretend Paid and Failed buttons

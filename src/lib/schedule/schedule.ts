@@ -96,6 +96,7 @@ const listRows = z.array(
     reason_code: z.string().nullable(),
     status_reason: z.string().nullable(),
     menu_items: named.nullable(),
+    delivery_status_history: z.array(z.object({ actor_auth_user_id: z.string().nullable(), created_at: z.string() })),
     subscriptions: z.object({
       plans: named,
       customers: z.object({
@@ -116,7 +117,7 @@ export async function getDeliveryList(db: SupabaseClient, outletId: string, date
   const { data, error } = await db
     .from("deliveries")
     .select(
-      "id, status, reason_code, status_reason, menu_items(name), subscriptions!subscription_id(plans(name), customers(id, full_name, mobile, address_line, area, landmark, pincode))",
+      "id, status, reason_code, status_reason, menu_items(name), delivery_status_history(actor_auth_user_id, created_at), subscriptions!subscription_id(plans(name), customers(id, full_name, mobile, address_line, area, landmark, pincode))",
     )
     .eq("outlet_id", outletId)
     .eq("scheduled_date", dateSchema.parse(date));
@@ -124,7 +125,10 @@ export async function getDeliveryList(db: SupabaseClient, outletId: string, date
 
   return listRows
     .parse(data)
-    .map(({ id, status, reason_code, status_reason, menu_items, subscriptions: { plans, customers: c } }) => ({
+    .map(({ id, status, reason_code, status_reason, menu_items, delivery_status_history, subscriptions }) => {
+      const { plans, customers: c } = subscriptions;
+      const last = [...delivery_status_history].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+      return {
       deliveryId: id,
       status,
       reasonCode: reason_code,
@@ -135,7 +139,9 @@ export async function getDeliveryList(db: SupabaseClient, outletId: string, date
       address: [c.address_line, c.area, c.landmark, c.pincode].filter(Boolean).join(", "),
       planName: plans.name,
       itemName: menu_items?.name ?? null,
-    }))
+      lastStep: last ? { actor: last.actor_auth_user_id, at: last.created_at } : null,
+    };
+    })
     .sort((a, b) => a.customerName.localeCompare(b.customerName));
 }
 

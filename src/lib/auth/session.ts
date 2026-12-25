@@ -6,14 +6,14 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { getServerEnv } from "../env";
-import { findOwner } from "./owner";
+import { findOwner, findStaff } from "./owner";
 
 /** The login cookie cannot be read by scripts in the browser. */
 export function loginCookieOptions(): CookieOptionsWithName {
   return { httpOnly: true, sameSite: "lax", path: "/", secure: getServerEnv().APP_ENV !== "local" };
 }
 
-/** Full access to the database. Use only after requireOwner() or another check. */
+/** Full access to the database. Use only after requireOwner() or requireStaff(). */
 export function createAdminClient() {
   const env = getServerEnv();
   return createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
@@ -47,4 +47,13 @@ export const requireOwner = cache(async () => {
   const actor = await findOwner(session, db);
   if (!actor) redirect("/login");
   return { db, actor };
+});
+
+/** Call first in every staff page and action. `outlet` is the only outlet this person may see or change. */
+export const requireStaff = cache(async () => {
+  const session = await createSessionClient();
+  const db = createAdminClient();
+  const staff = await findStaff(session, db);
+  if (!staff) redirect("/login");
+  return { db, staff };
 });

@@ -62,6 +62,10 @@ describe("getDeliveryList", () => {
       reason_code: null,
       status_reason: null,
       menu_items: null,
+      delivery_status_history: [
+        { actor_auth_user_id: "staff-1", created_at: "2026-12-22T03:00:00+00:00" },
+        { actor_auth_user_id: "staff-2", created_at: "2026-12-22T04:00:00+00:00" },
+      ],
       subscriptions: {
         plans: { name: "Drink Monthly" },
         customers: {
@@ -88,6 +92,7 @@ describe("getDeliveryList", () => {
         address: "1 Test Street, 500089",
         planName: "Drink Monthly",
         itemName: null,
+        lastStep: { actor: "staff-2", at: "2026-12-22T04:00:00+00:00" },
       },
     ]);
     expect(calls).toContain('deliveries.eq("outlet_id","o1")');

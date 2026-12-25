@@ -3,10 +3,11 @@ import { z } from "zod";
 import { ActionForm } from "@/app/form";
 import { listOutlets } from "@/lib/admin/queries";
 import { requireOwner } from "@/lib/auth/session";
+import { listStaff } from "@/lib/auth/staff";
 import { indianDate } from "@/lib/pricing/price";
 import { isDeliveryDay } from "@/lib/schedule/calendar";
 import { getClosedDays, getDeliveryList } from "@/lib/schedule/schedule";
-import { DeliveryBadge, deliveryLabel, deliveryReasons, formatDay } from "../labels";
+import { DeliveryBadge, deliveryLabel, deliveryReasons, formatDay, formatTime } from "../labels";
 import { makeList, moveDelivery, reportProblem, undo } from "./actions";
 
 type Delivery = Awaited<ReturnType<typeof getDeliveryList>>[number];
@@ -22,8 +23,9 @@ export default async function DeliveriesPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { db } = await requireOwner();
-  const [query, outlets] = await Promise.all([searchParams, listOutlets(db)]);
+  const { db, actor } = await requireOwner();
+  const [query, outlets, staff] = await Promise.all([searchParams, listOutlets(db), listStaff(db)]);
+  const names = new Map([...staff.map((s) => [s.actor, s.name] as const), [actor, "you"] as const]);
   const outlet = outlets.find((o) => o.id === query.outlet) ?? outlets[0];
   if (!outlet) return <p className="card">There are no outlets yet.</p>;
   const today = indianDate(new Date());
@@ -80,14 +82,22 @@ export default async function DeliveriesPage({
       </section>
 
       {list.map((delivery) => (
-        <DeliveryCard key={delivery.deliveryId} delivery={delivery} later={date > today} />
+        <DeliveryCard key={delivery.deliveryId} delivery={delivery} later={date > today} names={names} />
       ))}
     </>
   );
 }
 
 /** A delivery for a later day can be prepared or skipped, but not yet delivered or failed. */
-function DeliveryCard({ delivery: d, later }: { delivery: Delivery; later: boolean }) {
+function DeliveryCard({
+  delivery: d,
+  later,
+  names,
+}: {
+  delivery: Delivery;
+  later: boolean;
+  names: Map<string, string>;
+}) {
   const steps = (nextSteps[d.status] ?? []).filter((step) => !(later && step === "delivered"));
   const canSkip = d.status === "scheduled" || d.status === "prepared";
   return (
@@ -108,6 +118,12 @@ function DeliveryCard({ delivery: d, later }: { delivery: Delivery; later: boole
       {(d.reasonCode || d.note) && (
         <p className="text-sm">
           {[d.reasonCode && (deliveryReasons[d.reasonCode] ?? d.reasonCode), d.note].filter(Boolean).join(": ")}
+        </p>
+      )}
+
+      {d.lastStep && (
+        <p className="text-sm text-neutral-600">
+          Last change by {names.get(d.lastStep.actor ?? "") ?? "someone else"}, {formatTime(d.lastStep.at)}
         </p>
       )}
 
