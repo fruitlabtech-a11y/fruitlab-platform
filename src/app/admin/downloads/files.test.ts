@@ -125,7 +125,8 @@ describe("the files", () => {
       id: "p1",
       amount_paise: 381600,
       amount_received_paise: 381600,
-      method: "cash",
+      method: "upi",
+      gateway_payment_id: "outlet_upi_012345678901",
       taken_at_outlet: true,
       status: "refunded",
       problem: null,
@@ -137,13 +138,13 @@ describe("the files", () => {
       subscriptions: { plans: plan },
       refunds: { status: "done", amount_paise: 100050 },
     };
-    const unpaid = { ...paid, id: "p2", status: "initiated", amount_received_paise: null, method: null, paid_at: null, refunds: null };
+    const unpaid = { ...paid, id: "p2", status: "initiated", amount_received_paise: null, method: null, gateway_payment_id: null, paid_at: null, refunds: null };
     const tooOld = { ...paid, id: "p3", paid_at: "2026-11-30T18:00:00+00:00" };
     const lapsed = { ...unpaid, id: "p4", created_at: "2026-12-10T10:00:00+00:00" };
     const file = await readFile(pages("payments", [paid, unpaid, tooOld, lapsed]).db, "payments", filter, at);
     expect(file.rows).toEqual([
-      ["2026-12-01", "Demo Asha", "Kompally", "Drink Monthly", 3816, 3816, "Cash at the outlet", "Refunded", 1000.5, null],
-      ["2026-12-10", "Demo Asha", "Kompally", "Drink Monthly", 3816, null, null, "Order ran out of time", null, null],
+      ["2026-12-01", "Demo Asha", "Kompally", "Drink Monthly", 3816, 3816, "UPI at the outlet", "UPI 012345678901", "Refunded", 1000.5, null],
+      ["2026-12-10", "Demo Asha", "Kompally", "Drink Monthly", 3816, null, null, null, "Order ran out of time", null, null],
     ]);
     expect(file.totals).toEqual([
       ["Orders", "2"],

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { z } from "zod";
+import { AutoRefresh } from "@/app/auto-refresh";
 import { ActionForm } from "@/app/form";
 import { listOutlets } from "@/lib/admin/queries";
 import { requireOwner } from "@/lib/auth/session";
@@ -40,6 +41,7 @@ export default async function DeliveriesPage({
 
   return (
     <>
+      <AutoRefresh />
       <h1 className="text-2xl font-bold">Deliveries</h1>
       <form className="card flex flex-wrap items-end gap-3">
         <label className="field">

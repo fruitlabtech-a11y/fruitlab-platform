@@ -162,9 +162,14 @@ function paymentList(reply: Reply, at: Date) {
   }));
 }
 
+/** The UPI number the owner typed for a payment at the outlet, without what we store in front of it. */
+export const upiReference = (p: { gateway_payment_id: string | null }) =>
+  /^outlet_upi_(\d{12})$/.exec(p.gateway_payment_id ?? "")?.[1] ?? null;
+
 const paymentDetailRow = paymentListRow.extend({
   amount_received_paise: z.int().nullable(),
   method: z.string().nullable(),
+  gateway_payment_id: z.string().nullable(),
   taken_at_outlet: z.boolean(),
   subscriptions: z.object({ status: z.string(), plans: z.object({ name: z.string() }) }),
   refunds: z.object({ status: z.enum(["requested", "done"]), reason: z.string(), amount_paise: z.int() }).nullable(),
@@ -177,7 +182,7 @@ export async function getPayment(db: SupabaseClient, paymentId: string, at: Date
     await db
       .from("payments")
       .select(
-        "id, customer_id, amount_paise, amount_received_paise, method, taken_at_outlet, status, problem, expires_at, " +
+        "id, customer_id, amount_paise, amount_received_paise, method, gateway_payment_id, taken_at_outlet, status, problem, expires_at, " +
           "paid_at, created_at, customers(full_name), subscriptions(status, plans(name)), refunds(status, reason, amount_paise)",
       )
       .eq("id", paymentId)
@@ -194,6 +199,7 @@ export async function getPayment(db: SupabaseClient, paymentId: string, at: Date
     duePaise: row.amount_paise,
     receivedPaise: row.amount_received_paise,
     method: row.method,
+    upiReference: upiReference(row),
     atOutlet: row.taken_at_outlet,
     state: paymentState(row, at),
     problem: openProblem(row),

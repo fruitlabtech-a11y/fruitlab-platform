@@ -35,8 +35,10 @@ Session notes. Update at the end of each session (see docs/09-ai-prompt-playbook
 - 2026-12-25 (session 1.11, branch session-1-11-downloads): a Downloads page for the owner with four CSV files (customers, subscriptions, deliveries, payments), an outlet and date filter, and totals from the same rows as the file. Every row is read, in parts of 1000. Each download is noted in the audit log. No migration, no new package. `npm run check` passes. Tried only against a stand-in on this computer.
 - 2026-12-25: session 1.11 merged to main (pull request 13).
 - 2026-12-25: test address online: https://fruitlab-staging.vercel.app (Vercel project fruitlab-staging, free plan, server in Mumbai). It uses the staging database, APP_ENV=staging, pretend payments and no real messages. Vercel calls this address "Production", but it is NOT our production. Every merge to main updates it by itself. The two Supabase keys were typed in by the owner, for that address only, so test copies of other branches cannot log in.
+- 2026-12-25 (owner review, branch owner-review): the UPI reference number is shown on the payment's page and in the payments file. The owner's delivery list and the staff screen refresh by themselves (src/app/auto-refresh.tsx): about every 20 seconds, at once when someone comes back to the page, and not while the screen is being used.
 
 ## Next
+- Choosing the drinks is not built and had no session in docs/03. Plan it before the customer page: the owner enters each customer's choice first. Rules are in docs/04 (P7). Open: mixing types in one subscription, and who picks when someone starts mid-week.
 - The owner reviews the merged version by hand on the test address. Building waits until then. Fix what comes out of it first.
 - Before real customers: a paid hosting plan and a separate production project (docs/10, Gate 2).
 - Session 1.11: the owner downloads the four files on staging, opens them in Excel and compares the totals (prototype check 11).
