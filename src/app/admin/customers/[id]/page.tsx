@@ -4,6 +4,7 @@ import { z } from "zod";
 import { ActionForm } from "@/app/form";
 import { getCustomer } from "@/lib/admin/queries";
 import { requireOwner } from "@/lib/auth/session";
+import { currentMondays, getCoveredItems, getDrinkWeek } from "@/lib/drinks/choices";
 import { getServerEnv } from "@/lib/env";
 import { formatPaise } from "@/lib/money";
 import { indianDate } from "@/lib/pricing/price";
@@ -12,6 +13,7 @@ import { getPauses } from "@/lib/subscriptions/pauses";
 import { pretendPayment } from "../../actions";
 import { Fact, PaymentBadge, SubscriptionBadge, formatDay, problemText } from "../../labels";
 import { outletPayment } from "../../payments/actions";
+import { Drinks } from "./drinks";
 import { Pauses } from "./pauses";
 
 const canPay = (payment: string) => payment === "waiting" || payment === "failed";
@@ -28,8 +30,15 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
       customer.subscriptions
         .filter((s) => s.status === "active")
         .map(async ({ id }) => {
-          const [pauses, endDate] = await Promise.all([getPauses(db, id), getExpectedEndDate(db, id)]);
-          return [id, { pauses, endDate }] as const;
+          const [pauses, endDate, covered, ...weeks] = await Promise.all([
+            getPauses(db, id),
+            getExpectedEndDate(db, id),
+            getCoveredItems(db),
+            ...currentMondays(today).map((monday) => getDrinkWeek(db, { subscriptionId: id }, monday)),
+          ]);
+          const [week] = weeks.flat();
+          const items = (week && covered.get(week.plan_id)) ?? [];
+          return [id, { pause: { pauses, endDate }, drinks: { weeks: weeks.flat(), items } }] as const;
         }),
     ),
   );
@@ -53,7 +62,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
 
       {customer.subscriptions.length === 0 && <p className="card">No subscriptions yet.</p>}
       {customer.subscriptions.map((s) => (
-        <section key={s.id} className="card flex flex-col gap-3">
+        <section key={s.id} id={`subscription-${s.id}`} className="card flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-semibold">{s.plan}</h2>
             <SubscriptionBadge status={s.status} />
@@ -73,7 +82,8 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
             )}
           </div>
           {s.problem && <p className="font-medium text-crimson">{problemText(s.problem)}</p>}
-          {running.has(s.id) && <Pauses subscriptionId={s.id} today={today} {...running.get(s.id)!} />}
+          {running.has(s.id) && <Drinks {...running.get(s.id)!.drinks} />}
+          {running.has(s.id) && <Pauses subscriptionId={s.id} today={today} {...running.get(s.id)!.pause} />}
           {/* These forms stay after paying, so that their answer can still be read. */}
           {s.payment !== "lapsed" && s.payment !== "refunded" && (
             <ActionForm action={outletPayment.bind(null, s.id)} className="flex flex-col gap-3">

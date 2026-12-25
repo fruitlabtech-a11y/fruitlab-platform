@@ -95,10 +95,19 @@ const listRows = z.array(
     status: z.string(),
     reason_code: z.string().nullable(),
     status_reason: z.string().nullable(),
+    menu_item_id: z.string().nullable(),
     menu_items: named.nullable(),
-    delivery_status_history: z.array(z.object({ actor_auth_user_id: z.string().nullable(), created_at: z.string() })),
+    delivery_status_history: z.array(
+      z.object({
+        from_status: z.string(),
+        to_status: z.string(),
+        note: z.string().nullable(),
+        actor_auth_user_id: z.string().nullable(),
+        created_at: z.string(),
+      }),
+    ),
     subscriptions: z.object({
-      plans: named,
+      plans: named.extend({ id: z.string() }),
       customers: z.object({
         id: z.string(),
         full_name: z.string(),
@@ -117,7 +126,7 @@ export async function getDeliveryList(db: SupabaseClient, outletId: string, date
   const { data, error } = await db
     .from("deliveries")
     .select(
-      "id, status, reason_code, status_reason, menu_items(name), delivery_status_history(actor_auth_user_id, created_at), subscriptions!subscription_id(plans(name), customers(id, full_name, mobile, address_line, area, landmark, pincode))",
+      "id, status, reason_code, status_reason, menu_item_id, menu_items(name), delivery_status_history(from_status, to_status, note, actor_auth_user_id, created_at), subscriptions!subscription_id(plans(id, name), customers(id, full_name, mobile, address_line, area, landmark, pincode))",
     )
     .eq("outlet_id", outletId)
     .eq("scheduled_date", dateSchema.parse(date));
@@ -125,9 +134,12 @@ export async function getDeliveryList(db: SupabaseClient, outletId: string, date
 
   return listRows
     .parse(data)
-    .map(({ id, status, reason_code, status_reason, menu_items, delivery_status_history, subscriptions }) => {
+    .map(({ id, status, reason_code, status_reason, menu_item_id, menu_items, delivery_status_history, subscriptions }) => {
       const { plans, customers: c } = subscriptions;
-      const last = [...delivery_status_history].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+      const history = [...delivery_status_history].sort((a, b) => b.created_at.localeCompare(a.created_at));
+      const last = history[0];
+      // The same status twice means that only the drink changed (0010_drink_choice.sql).
+      const drinkStep = history.find((h) => h.from_status === h.to_status);
       return {
       deliveryId: id,
       status,
@@ -137,8 +149,11 @@ export async function getDeliveryList(db: SupabaseClient, outletId: string, date
       customerName: c.full_name,
       mobile: c.mobile,
       address: [c.address_line, c.area, c.landmark, c.pincode].filter(Boolean).join(", "),
+      planId: plans.id,
       planName: plans.name,
+      itemId: menu_item_id,
       itemName: menu_items?.name ?? null,
+      drinkNote: drinkStep?.note ?? null,
       lastStep: last ? { actor: last.actor_auth_user_id, at: last.created_at } : null,
     };
     })

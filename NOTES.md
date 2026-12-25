@@ -36,9 +36,12 @@ Session notes. Update at the end of each session (see docs/09-ai-prompt-playbook
 - 2026-12-25: session 1.11 merged to main (pull request 13).
 - 2026-12-25: test address online: https://fruitlab-staging.vercel.app (Vercel project fruitlab-staging, free plan, server in Mumbai). It uses the staging database, APP_ENV=staging, pretend payments and no real messages. Vercel calls this address "Production", but it is NOT our production. Every merge to main updates it by itself. The two Supabase keys were typed in by the owner, for that address only, so test copies of other branches cannot log in.
 - 2026-12-25 (owner review, branch owner-review): the UPI reference number is shown on the payment's page and in the payments file. The owner's delivery list and the staff screen refresh by themselves (src/app/auto-refresh.tsx): about every 20 seconds, at once when someone comes back to the page, and not while the screen is being used.
+- 2026-12-25: pull request 14 (UPI number, automatic refresh) merged and on the test address.
+- 2026-12-25: session 1.11b built on branch session-1-11b-drink-choice: the owner enters each customer's drinks for the week on the customer's page; the new Drinks page shows per outlet who still needs a drink; both delivery lists show the drink and what is still to make; the deliveries file has a Drink column. Migration 0010 is on staging (2026-12-25); its tests passed in GitHub's checks and on staging.
 
 ## Next
-- Choosing the drinks is not built and had no session in docs/03. Plan it before the customer page: the owner enters each customer's choice first. Rules are in docs/04 (P7). Open: mixing types in one subscription, and who picks when someone starts mid-week.
+- 1.11b: open the pull request and merge it; then the owner tries the drinks on the test address.
+- A second subscription of the same customer does not take over the drinks of the first one: Fruit Lab chooses its first week. Look at this again when renewals are built.
 - The owner reviews the merged version by hand on the test address. Building waits until then. Fix what comes out of it first.
 - Before real customers: a paid hosting plan and a separate production project (docs/10, Gate 2).
 - Session 1.11: the owner downloads the four files on staging, opens them in Excel and compares the totals (prototype check 11).
@@ -69,7 +72,7 @@ Session notes. Update at the end of each session (see docs/09-ai-prompt-playbook
 
 ## Open questions
 - Real subscriber counts per outlet; weekly and half-monthly prices.
-- P7: weekly choice cutoff decided 2026-12-20 (8 PM Sunday; no choice = repeat last week, Fruit Lab chooses in the first week). Still open: can one subscription mix items from several types; how the first pick works when a subscription starts mid-week.
+- P7: weekly choice cutoff decided 2026-12-20 (8 PM Sunday; no choice = repeat last week, Fruit Lab chooses in the first week). Mixing types and mid-week starts decided 2026-12-25.
 - P8: combining offers is a setting (2026-12-20). Open: does it start on or off?
 - Pricing (2026-12-20, see docs/12-menu-reference.md): subscriptions cover items up to a price ceiling. Drink ₹3,816 covers items up to ₹169; Fruit bowl ₹3,576 / ₹3,397. The ₹3,625 new-member price has the same ₹169 ceiling. Weekly / half-monthly placeholders agreed: Drink ₹954 / ₹1,908, Fruit bowl ₹894 / ₹1,788. Still needed (not blocking 1.3): real weekly and half-monthly prices; price of a ₹189 tier (if wanted); Detox item list; whether Oatmeal / chia and Protein shakes are sold as subscriptions now; can subscribers buy add-ons.
 - Payday offer is set up but switched off: discount amount not decided.

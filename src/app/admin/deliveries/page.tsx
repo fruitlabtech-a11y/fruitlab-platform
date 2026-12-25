@@ -1,15 +1,17 @@
 import Link from "next/link";
 import { z } from "zod";
 import { AutoRefresh } from "@/app/auto-refresh";
+import { DrinkSelect, NO_DRINK, StillToMake } from "@/app/drinks";
 import { ActionForm } from "@/app/form";
 import { listOutlets } from "@/lib/admin/queries";
 import { requireOwner } from "@/lib/auth/session";
 import { listStaff } from "@/lib/auth/staff";
+import { getCoveredItems, type CoveredItem } from "@/lib/drinks/choices";
 import { indianDate } from "@/lib/pricing/price";
 import { isDeliveryDay } from "@/lib/schedule/calendar";
 import { getClosedDays, getDeliveryList } from "@/lib/schedule/schedule";
 import { DeliveryBadge, deliveryLabel, deliveryReasons, formatDay, formatTime } from "../labels";
-import { makeList, moveDelivery, reportProblem, undo } from "./actions";
+import { changeDrink, makeList, moveDelivery, reportProblem, undo } from "./actions";
 
 type Delivery = Awaited<ReturnType<typeof getDeliveryList>>[number];
 
@@ -31,9 +33,10 @@ export default async function DeliveriesPage({
   if (!outlet) return <p className="card">There are no outlets yet.</p>;
   const today = indianDate(new Date());
   const date = z.iso.date().safeParse(query.date).data ?? today;
-  const [list, closedDays] = await Promise.all([
+  const [list, closedDays, covered] = await Promise.all([
     getDeliveryList(db, outlet.id, date),
     getClosedDays(db, outlet.id, date),
+    getCoveredItems(db),
   ]);
   const open = isDeliveryDay(date, closedDays);
   const counts = new Map<string, number>();
@@ -83,8 +86,15 @@ export default async function DeliveriesPage({
         )}
       </section>
 
+      <StillToMake list={list} />
       {list.map((delivery) => (
-        <DeliveryCard key={delivery.deliveryId} delivery={delivery} later={date > today} names={names} />
+        <DeliveryCard
+          key={delivery.deliveryId}
+          delivery={delivery}
+          later={date > today}
+          names={names}
+          items={covered.get(delivery.planId) ?? []}
+        />
       ))}
     </>
   );
@@ -95,10 +105,12 @@ function DeliveryCard({
   delivery: d,
   later,
   names,
+  items,
 }: {
   delivery: Delivery;
   later: boolean;
   names: Map<string, string>;
+  items: CoveredItem[];
 }) {
   const steps = (nextSteps[d.status] ?? []).filter((step) => !(later && step === "delivered"));
   const canSkip = d.status === "scheduled" || d.status === "prepared";
@@ -111,8 +123,9 @@ function DeliveryCard({
               {d.customerName}
             </Link>
           </h3>
+          <p className={d.itemName ? "font-semibold" : "font-semibold text-crimson"}>{d.itemName ?? NO_DRINK}</p>
           <p className="text-sm text-neutral-600">
-            {[d.itemName ?? d.planName, d.mobile, d.address].filter(Boolean).join(" · ")}
+            {[d.planName, d.mobile, d.address].filter(Boolean).join(" · ")}
           </p>
         </div>
         <DeliveryBadge status={d.status} />
@@ -122,6 +135,8 @@ function DeliveryCard({
           {[d.reasonCode && (deliveryReasons[d.reasonCode] ?? d.reasonCode), d.note].filter(Boolean).join(": ")}
         </p>
       )}
+
+      {d.drinkNote && <p className="text-sm">{d.drinkNote}</p>}
 
       {d.lastStep && (
         <p className="text-sm text-neutral-600">
@@ -137,6 +152,30 @@ function DeliveryCard({
             </button>
           ))}
         </ActionForm>
+      )}
+
+      {d.status === "scheduled" && (
+        <details>
+          <summary className="cursor-pointer py-2 text-sm font-semibold">
+            {d.itemId ? "Change the drink" : "Choose the drink"}
+          </summary>
+          <ActionForm action={changeDrink.bind(null, d.deliveryId)} className="flex flex-col gap-3">
+            <label className="field">
+              Drink
+              <DrinkSelect name="item" items={items} empty="Choose a drink" required />
+            </label>
+            {d.itemId && (
+              <label className="field">
+                Why
+                <input name="reason" maxLength={200} autoComplete="off" required />
+                <span className="text-sm font-normal text-neutral-600">
+                  Only for this day. The outlet sees this note.
+                </span>
+              </label>
+            )}
+            <button className="button-quiet">Save drink</button>
+          </ActionForm>
+        </details>
       )}
 
       {(steps.length > 0 || canSkip) && (

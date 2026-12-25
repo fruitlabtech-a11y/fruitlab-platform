@@ -5,6 +5,7 @@ import { addDays, isDeliveryDay } from "@/lib/schedule/calendar";
 import { getClosedDays, getDeliveryList } from "@/lib/schedule/schedule";
 import { DeliveryBadge, deliveryLabel, deliveryReasons, formatDay } from "../admin/labels";
 import { AutoRefresh } from "../auto-refresh";
+import { NO_DRINK, StillToMake } from "../drinks";
 import { ActionForm } from "../form";
 import { move, report } from "./actions";
 
@@ -61,6 +62,7 @@ export default async function StaffPage({
               ? "Tomorrow's list is not ready yet. It is made after 8 PM."
               : "Nobody is on today's list yet."}
       </p>
+      <StillToMake list={list} />
       {[...open, ...finished].map((delivery) => (
         <DeliveryCard key={delivery.deliveryId} delivery={delivery} tomorrow={tomorrow} />
       ))}
@@ -76,10 +78,12 @@ function DeliveryCard({ delivery: d, tomorrow }: { delivery: Delivery; tomorrow:
       <div className="flex items-start justify-between gap-2">
         <div>
           <h2 className="text-lg font-semibold">{d.customerName}</h2>
-          <p>{d.itemName ?? d.planName}</p>
+          <p className={`text-lg font-semibold ${d.itemName ? "" : "text-crimson"}`}>{d.itemName ?? NO_DRINK}</p>
+          <p className="text-sm text-neutral-600">{d.planName}</p>
         </div>
         <DeliveryBadge status={d.status} />
       </div>
+      {d.drinkNote && <p className="text-sm">{d.drinkNote}</p>}
       <p>{d.address || "No address saved"}</p>
       {(d.reasonCode || d.note) && (
         <p className="text-sm">
