@@ -116,6 +116,7 @@ These are business rules, not technical choices. The software cannot be finished
 | P12 | Suggested default accepted: enquiry, quote, 50% advance, balance before delivery, owner-set lead time; Phase 3 module. | Owner | 2026-12-13 | |
 | P13 | Not decided yet. | Owner | 2026-12-13 | Must be confirmed with the accountant before real payments (Gate 2). |
 | P14 | Suggested default accepted: transactional messages by default; marketing only with consent and easy opt-out. | Owner | 2026-12-13 | |
+| P14 (message log) | Practice messages for four events: payment received, delivered, customer not available, delivery undone. One message per event. Only the owner sees the list. A problem with a message never stops a payment or a delivery. No message when a delivery is undone that the customer was never told about. | Owner | 2026-12-25 | Not included: reminders, pauses, closed days, failed and skipped deliveries, refunds, offers. |
 | P15 | Suggested default accepted: keep subscription and payment records for the period the accountant advises; delete or anonymise inactive customer data on request within those obligations. | Owner | 2026-12-13 | |
 
 **Rule:** when a decision changes after launch, add a new row with the date; never overwrite the old one, and record which subscriptions it applies to.

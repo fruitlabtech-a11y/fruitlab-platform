@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fakeDb } from "../testing/fake-db";
-import { getCustomer, getPayment, listOpenPayments, listPayments, upiReference } from "./queries";
+import { getCustomer, getPayment, listMessages, listOpenPayments, listPayments, upiReference } from "./queries";
 
 const at = new Date("2026-12-21T10:00:00+05:30");
 const customer = { id: "c1", full_name: "Demo Person", mobile: "+919000000001", status: "active", outlets: { name: "Kompally" } };
@@ -20,6 +20,36 @@ const subscription = {
     { entry_type: "delivery_consumed", quantity: -1 },
   ],
 };
+
+describe("listMessages", () => {
+  const row = {
+    id: "m1",
+    customer_id: "c1",
+    event: "delivered",
+    facts: { day: "2026-12-21", drink: "Mango", left: 23 },
+    created_at: "2026-12-21T04:10:00+00:00",
+    customers: { full_name: "Demo Person" },
+  };
+
+  it("shows the text of each message, newest first", async () => {
+    const { db, calls } = fakeDb({ notifications: { data: [row] } });
+    await expect(listMessages(db)).resolves.toEqual([
+      {
+        id: "m1",
+        customerId: "c1",
+        customer: "Demo Person",
+        text: "Hi Demo, your Mango was delivered. 23 servings left.",
+        when: row.created_at,
+      },
+    ]);
+    expect(calls).toContain('notifications.order("created_at",{"ascending":false})');
+  });
+
+  it("fails on a message with a missing fact instead of showing a gap", async () => {
+    const { db } = fakeDb({ notifications: { data: [{ ...row, facts: { day: "2026-12-21", drink: "Mango" } }] } });
+    await expect(listMessages(db)).rejects.toThrow();
+  });
+});
 
 describe("getCustomer", () => {
   it("shows each subscription with the drinks left from the ledger", async () => {
