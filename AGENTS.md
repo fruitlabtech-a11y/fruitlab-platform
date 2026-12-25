@@ -49,7 +49,7 @@ TypeScript, Next.js (App Router), Tailwind CSS, PostgreSQL on Supabase, Supabase
 - `src/lib/payments/payments.ts` orders, verified gateway messages and refunds; the only way a subscription starts. `provider.ts` is what a gateway must do; `fake.ts` is the pretend one
 - `src/lib/subscriptions/pauses.ts` pauses a subscription for chosen dates, changes or cancels a pause
 - `src/lib/schedule/calendar.ts` delivery days, earliest start and expected end date; `schedule.ts` makes the daily lists
-- `src/lib/drinks/choices.ts` chooses the drinks for a week and swaps the drink of a delivery; the rules are in migration 0010
+- `src/lib/drinks/choices.ts` chooses the drinks for a week and swaps the drink of a delivery; the rules are in migrations 0010 and 0011
 - `src/lib/deliveries/workflow.ts` marks deliveries prepared, dispatched, delivered, failed or skipped, and undoes mistakes
 - `src/lib/pricing/plans.ts` sets up subscription groups, plans and prices (a new price is a new row)
 - `src/lib/pricing/price.ts` the single place that applies offers; `quote.ts` looks up the price on the server
